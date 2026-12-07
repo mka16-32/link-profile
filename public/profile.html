@@ -313,8 +313,15 @@
     }
 
     function extractSlugFromLocation() {
-      const pathMatch = window.location.pathname.match(/^\/u\/([^/]+)/);
-      if (pathMatch) return decodeURIComponent(pathMatch[1]);
+      const path = window.location.pathname.replace(/\/+$/, '');
+      // /u/test の形式
+      const uMatch = path.match(/^\/u\/([^/]+)$/);
+      if (uMatch) return decodeURIComponent(uMatch[1]);
+      // /test の形式
+      const rootMatch = path.match(/^\/([^/]+)$/);
+      if (rootMatch && rootMatch[1] !== 'profile' && rootMatch[1] !== 'index.html') {
+        return decodeURIComponent(rootMatch[1]);
+      }
       const params = new URLSearchParams(window.location.search);
       return params.get('u') || '';
     }
