@@ -34,6 +34,14 @@
     </div>
   </nav>
 
+  <!-- functions未デプロイ検知用警告 -->
+  <div id="functions-missing-banner" class="container mt-4 hidden" style="max-width: 760px;">
+    <div class="notification is-warning is-light is-size-7">
+      <strong>⚠️ バックエンド（functionsフォルダ）が動作していません：</strong>
+      Cloudflare Pages の管理画面からのドラッグ＆ドロップアップロードでは <code>functions/</code> が反映されません。GitHub連携または <code>npx wrangler pages deploy public</code> でデプロイしてください。
+    </div>
+  </div>
+
   <!-- 認証画面（未ログイン時） -->
   <section id="auth-section" class="section">
     <div class="container" style="max-width: 440px;">
@@ -114,7 +122,7 @@
                   <div class="column is-8">
                     <label class="label is-small">公開アドレス（重複不可・英小文字/数字/-/_）</label>
                     <div class="field has-addons mb-1">
-                      <p class="control"><a class="button is-static is-small" id="origin-prefix">/u/</a></p>
+                      <p class="control"><a class="button is-static is-small" id="origin-prefix">/</a></p>
                       <p class="control is-expanded">
                         <input id="ed-slug" class="input is-small" type="text" placeholder="my-profile" required pattern="[a-zA-Z0-9_-]{3,32}" />
                       </p>
@@ -376,7 +384,7 @@
         try {
           data = JSON.parse(text);
         } catch (_) {
-          data = { error: `サーバーエラー (${res.status}): ${text.slice(0, 150)}` };
+          data = { error: `サーバーエラー (${res.status}): functionsがデプロイされていない可能性があります` };
         }
 
         if (!res.ok) {
@@ -473,7 +481,7 @@
           <div class="is-flex is-justify-content-space-between is-align-items-center">
             <div>
               <p class="has-text-weight-bold is-size-6">${escapeHtml(item.profile.name || item.slug)}</p>
-              <p class="is-size-7 has-text-info">/u/${escapeHtml(item.slug)}</p>
+              <p class="is-size-7 has-text-info">/${escapeHtml(item.slug)}</p>
             </div>
             <span class="tag is-small ${item.enabled ? 'is-success is-light' : 'is-warning is-light'}">
               ${item.enabled ? '公開中' : '非公開'}
@@ -527,9 +535,9 @@
       editingProfileId = target.id;
       const p = target.profile || {};
 
-      document.getElementById('editor-heading').textContent = `編集中: /u/${target.slug}`;
+      document.getElementById('editor-heading').textContent = `編集中: /${target.slug}`;
       const openBtn = document.getElementById('btn-open-public');
-      openBtn.href = `/u/${encodeURIComponent(target.slug)}`;
+      openBtn.href = `/${encodeURIComponent(target.slug)}`;
       openBtn.classList.remove('hidden');
       document.getElementById('btn-delete-profile').classList.remove('hidden');
       document.getElementById('editor-alert').classList.add('hidden');
@@ -620,7 +628,7 @@
       loadProfileIntoEditor(savedId);
 
       alertBox.className = 'notification is-success is-light is-size-7';
-      alertBox.innerHTML = `保存しました！公開URL: <a href="/u/${escapeHtml(data.slug)}" target="_blank">${location.origin}/u/${escapeHtml(data.slug)}</a>`;
+      alertBox.innerHTML = `保存しました！公開URL: <a href="/${escapeHtml(data.slug)}" target="_blank">${location.origin}/${escapeHtml(data.slug)}</a>`;
       alertBox.classList.remove('hidden');
     }
 
@@ -645,10 +653,15 @@
     }
 
     async function initApp() {
-      document.getElementById('origin-prefix').textContent = `${location.origin}/u/`;
+      document.getElementById('origin-prefix').textContent = `${location.origin}/`;
       const res = await fetch('/api/auth/me');
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        document.getElementById('functions-missing-banner').classList.remove('hidden');
+        return;
+      }
 
+      const data = await res.json();
       if (!data.authenticated) {
         document.getElementById('auth-section').classList.remove('hidden');
         document.getElementById('dashboard-section').classList.add('hidden');
