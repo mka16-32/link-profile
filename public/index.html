@@ -1,23 +1,249 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Link Profile Builder | リンクプロフィール作成・公開ツール</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <style>
-    body { background: #f1f5f9; min-height: 100vh; }
+    /* 管理画面のライト/ダーク切替用変数 */
+    :root {
+      --app-bg: #f1f5f9;
+      --app-card-sub: #f8fafc;
+      --app-border: #e2e8f0;
+    }
+    html[data-theme="dark"] {
+      --app-bg: #0b1120;
+      --app-card-sub: #1e293b;
+      --app-border: #334155;
+    }
+
+    body {
+      background: var(--app-bg);
+      min-height: 100vh;
+      transition: background-color 0.25s ease;
+    }
+
     .hidden { display: none !important; }
     .profile-card { cursor: pointer; transition: all 0.15s ease; border: 2px solid transparent; }
     .profile-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
-    .profile-card.is-active { border-color: #0ea5e9; background: #f0f9ff; }
-    .link-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; }
+    .profile-card.is-active { border-color: #0ea5e9; background: rgba(14, 165, 233, 0.12); }
+
+    .link-row-card {
+      background: var(--app-card-sub);
+      border: 1px solid var(--app-border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* ================= プレビュー枠（links.html 完全再現） ================= */
+    .preview-sticky-wrap {
+      position: sticky;
+      top: 1rem;
+    }
+
+    .preview-phone-frame {
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+      border-radius: 32px;
+      border: 8px solid #1e293b;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .preview-browser-bar {
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      padding: 0.45rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .preview-url-pill {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      flex: 1;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: monospace;
+    }
+
+    #preview-stage {
+      position: relative;
+      width: 100%;
+      min-height: 620px;
+      max-height: 76vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    #preview-stage.has-bg-image::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, var(--bg-overlay-opacity, 0.42));
+      backdrop-filter: blur(var(--bg-blur, 0px));
+      -webkit-backdrop-filter: blur(var(--bg-blur, 0px));
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #preview-stage.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif; }
+    #preview-stage.font-rounded { font-family: "M PLUS Rounded 1c", sans-serif; }
+    #preview-stage.font-serif { font-family: "Shippori Mincho", serif; }
+    #preview-stage.font-mono { font-family: "JetBrains Mono", "Hiragino Kaku Gothic ProN", monospace; }
+
+    #preview-stage .links-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding: 2rem 1rem 3rem;
+      margin: 0 auto;
+    }
+
+    #preview-stage .bio-avatar-wrap {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #preview-stage .bio-avatar-wrap.ring-gradient {
+      padding: 4px;
+      background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6, #0ea5e9);
+    }
+
+    #preview-stage .bio-avatar-wrap.ring-neon {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), 0 0 36px rgba(56, 189, 248, 0.4);
+    }
+
+    #preview-stage .bio-avatar,
+    #preview-stage .bio-avatar-placeholder {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      background-color: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #preview-stage .bio-avatar-wrap.ring-gradient .bio-avatar,
+    #preview-stage .bio-avatar-wrap.ring-gradient .bio-avatar-placeholder {
+      border: 2px solid #ffffff;
+    }
+
+    #preview-stage .avatar-circle, #preview-stage .avatar-circle .bio-avatar, #preview-stage .avatar-circle .bio-avatar-placeholder { border-radius: 50%; }
+    #preview-stage .avatar-rounded, #preview-stage .avatar-rounded .bio-avatar, #preview-stage .avatar-rounded .bio-avatar-placeholder { border-radius: 22px; }
+    #preview-stage .avatar-square, #preview-stage .avatar-square .bio-avatar, #preview-stage .avatar-square .bio-avatar-placeholder { border-radius: 6px; }
+    #preview-stage .avatar-hexagon, #preview-stage .avatar-hexagon .bio-avatar, #preview-stage .avatar-hexagon .bio-avatar-placeholder {
+      border-radius: 0;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+
+    #preview-stage .bio-description {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      margin: 0 auto 1.5rem;
+      opacity: 0.92;
+      overflow-wrap: anywhere;
+      font-size: 0.9rem;
+    }
+
+    #preview-links-list.layout-list { display: flex; flex-direction: column; }
+    #preview-links-list.layout-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+    #preview-links-list.layout-grid-2 .bio-link-item { flex-direction: column; text-align: center; padding: 0.95rem 0.65rem; margin-bottom: 0; gap: 0.45rem; }
+    #preview-links-list.layout-grid-2 .bio-link-arrow { display: none; }
+    #preview-links-list.layout-featured-first .bio-link-item:first-child { padding: 1.15rem 1.1rem; font-size: 1.02rem; border-width: 2px; transform: scale(1.01); }
+
+    #preview-stage .bio-link-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      width: 100%;
+      padding: 0.8rem 1rem;
+      margin-bottom: 0.8rem;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    #preview-stage.hover-lift .bio-link-item:hover { transform: translateY(-3px) scale(1.01); }
+    #preview-stage.hover-zoom .bio-link-item:hover { transform: scale(1.03); }
+    #preview-stage.hover-slide .bio-link-item:hover { transform: translateX(5px); }
+    #preview-stage.hover-shine .bio-link-item::after {
+      content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-22deg); transition: left 0.55s ease; pointer-events: none;
+    }
+    #preview-stage.hover-shine .bio-link-item:hover::after { left: 150%; }
+
+    #preview-stage .bio-btn-rounded { border-radius: 14px; }
+    #preview-stage .bio-btn-pill { border-radius: 999px; }
+    #preview-stage .bio-btn-square { border-radius: 4px; }
+    #preview-stage .bio-btn-double { border-radius: 10px; outline: 2px solid currentColor; outline-offset: -5px; }
+    #preview-stage .bio-btn-chamfer { border-radius: 0; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+
+    /* プレビュー内テーマ10種 */
+    #preview-stage.theme-glass .bio-link-item { background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.42); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); color: inherit; }
+    #preview-stage.theme-glass .bio-link-item:hover { background: rgba(255, 255, 255, 0.34); }
+    #preview-stage.theme-clean .bio-link-item { background: #ffffff; color: #0f172a; border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12); }
+    #preview-stage.theme-dark .bio-link-item { background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+    #preview-stage.theme-pop .bio-link-item { background: #ffffff; color: #0f172a; border: 2px solid #0f172a; box-shadow: 4px 4px 0px #0f172a; }
+    #preview-stage.theme-pop .bio-link-item:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px #0f172a; }
+    #preview-stage.theme-neon .bio-link-item { background: rgba(9, 13, 26, 0.85); color: #e0f2fe; border: 1.5px solid #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(56, 189, 248, 0.15); }
+    #preview-stage.theme-neon .bio-link-item:hover { border-color: #f472b6; box-shadow: 0 0 18px rgba(244, 114, 182, 0.65), inset 0 0 12px rgba(244, 114, 182, 0.25); }
+    #preview-stage.theme-neumorphism .bio-link-item { background: rgba(255, 255, 255, 0.25); color: inherit; border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.16), -4px -4px 12px rgba(255, 255, 255, 0.25); }
+    #preview-stage.theme-retro .bio-link-item { background: #0a0f0d; color: #4ade80; border: 2px solid #4ade80; box-shadow: 0 0 0 2px #0a0f0d, 0 0 0 4px #4ade80; }
+    #preview-stage.theme-retro .bio-link-item:hover { background: #4ade80; color: #0a0f0d; }
+    #preview-stage.theme-pastel .bio-link-item { background: #fff1f2; color: #881337; border: 2px solid #fda4af; box-shadow: 0 6px 16px rgba(244, 63, 94, 0.12); }
+    #preview-stage.theme-minimal .bio-link-item { background: transparent; color: inherit; border: none; border-bottom: 1.5px solid currentColor; border-radius: 0 !important; padding-left: 0.4rem; padding-right: 0.4rem; }
+    #preview-stage.theme-gradient-border .bio-link-item { background: linear-gradient(#ffffff, #ffffff) padding-box, linear-gradient(135deg, #0ea5e9, #8b5cf6, #ec4899) border-box; color: #0f172a; border: 2.5px solid transparent; box-shadow: 0 8px 20px rgba(99, 102, 241, 0.16); }
+
+    #preview-stage .bio-btn-outline { background: transparent !important; border: 2px solid currentColor !important; color: inherit !important; box-shadow: none !important; }
+    #preview-stage .bio-link-icon-box { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255, 255, 255, 0.92); overflow: hidden; }
+    #preview-stage .bio-link-icon-box img { width: 100%; height: 100%; object-fit: cover; }
+    #preview-stage .bio-link-icon-box img.site-favicon-img { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+    #preview-stage .bio-link-text-wrap { flex: 1 1 auto; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+    #preview-stage .bio-link-subtitle { display: block; font-size: 0.72rem; font-weight: 500; opacity: 0.8; margin-top: 0.12rem; }
+    #preview-stage .bio-link-badge { display: inline-block; font-size: 0.64rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 999px; background: #f59e0b; color: #ffffff; vertical-align: middle; margin-left: 0.35rem; }
+
+    #preview-stage .bio-qr-card { margin-top: 1.5rem; padding: 1rem; border-radius: 14px; background: rgba(255, 255, 255, 0.92); color: #0f172a; text-align: center; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); display: inline-block; }
+    #preview-stage.theme-dark .bio-qr-card,
+    #preview-stage.theme-neon .bio-qr-card {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
   </style>
 </head>
 <body>
-  <nav class="navbar is-white has-shadow" role="navigation">
-    <div class="container">
+  <nav class="navbar has-shadow" role="navigation">
+    <div class="container is-fluid">
       <div class="navbar-brand">
         <a class="navbar-item has-text-weight-bold is-size-5" href="/">
           <span class="icon has-text-info mr-1"><i class="fa-solid fa-link"></i></span>
@@ -25,6 +251,12 @@
         </a>
       </div>
       <div class="navbar-end">
+        <div class="navbar-item">
+          <button id="btn-app-darkmode" type="button" class="button is-small is-light" onclick="toggleAppDarkMode()" title="画面の表示モード切替">
+            <span class="icon is-small"><i id="icon-app-darkmode" class="fa-solid fa-moon"></i></span>
+            <span id="label-app-darkmode">ダーク</span>
+          </button>
+        </div>
         <div id="nav-user-area" class="navbar-item hidden">
           <span class="tag is-info is-light mr-3" id="nav-quota-badge">0 / 3 作成済み</span>
           <span class="mr-3 has-text-weight-semibold"><i class="fa-solid fa-user mr-1"></i><span id="nav-username"></span></span>
@@ -38,7 +270,7 @@
   <div id="functions-missing-banner" class="container mt-4 hidden" style="max-width: 760px;">
     <div class="notification is-warning is-light is-size-7">
       <strong>⚠️ バックエンド（functionsフォルダ）が動作していません：</strong>
-      Cloudflare Pages の管理画面からのドラッグ＆ドロップアップロードでは <code>functions/</code> が反映されません。GitHub連携または <code>npx wrangler pages deploy public</code> でデプロイしてください。
+      GitHub連携または <code>npx wrangler pages deploy public</code> でデプロイしてください。
     </div>
   </div>
 
@@ -78,18 +310,18 @@
     </div>
   </section>
 
-  <!-- ダッシュボード＆プロフィール作成エディタ（ログイン後） -->
-  <section id="dashboard-section" class="section pt-5 hidden">
-    <div class="container">
-      <div class="columns">
+  <!-- ダッシュボード＆プロフィール作成エディタ＆ライブプレビュー（ログイン後） -->
+  <section id="dashboard-section" class="section pt-4 hidden">
+    <div class="container is-fluid">
+      <div class="columns is-variable is-4">
         <!-- 左カラム：プロフィール一覧 -->
-        <div class="column is-4">
-          <div class="box">
+        <div class="column is-3-widescreen is-12-tablet">
+          <div class="box p-4">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-              <h2 class="title is-5 mb-0">作成済みページ</h2>
+              <h2 class="title is-6 mb-0">作成済みページ</h2>
               <button id="btn-new-profile" class="button is-small is-info" onclick="startNewProfile()">
                 <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
-                <span>新規作成</span>
+                <span>新規</span>
               </button>
             </div>
             <p class="is-size-7 has-text-grey mb-3" id="quota-description"></p>
@@ -97,29 +329,28 @@
           </div>
         </div>
 
-        <!-- 右カラム：プロフィール編集フォーム -->
-        <div class="column is-8">
-          <div class="box">
-            <div class="is-flex is-justify-content-space-between is-align-items-center mb-4">
+        <!-- 中央カラム：プロフィール編集フォーム -->
+        <div class="column is-5-widescreen is-7-desktop">
+          <div class="box p-4">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
               <h2 class="title is-5 mb-0" id="editor-heading">新規プロフィール作成</h2>
               <div class="buttons mb-0">
                 <a id="btn-open-public" href="#" target="_blank" class="button is-small is-link is-light hidden">
                   <span class="icon is-small"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                  <span>公開ページを開く</span>
+                  <span>公開ページ</span>
                 </a>
                 <button id="btn-delete-profile" type="button" class="button is-small is-danger is-light hidden" onclick="deleteCurrentProfile()">
                   <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
-                  <span>削除</span>
                 </button>
               </div>
             </div>
 
             <div id="editor-alert" class="notification is-size-7 hidden"></div>
 
-            <form id="profile-editor-form" onsubmit="saveProfile(event)">
-              <div class="notification is-light p-4 mb-4">
-                <div class="columns is-vcentered">
-                  <div class="column is-8">
+            <form id="profile-editor-form" onsubmit="saveProfile(event)" oninput="schedulePreviewUpdate()">
+              <div class="notification is-light p-3 mb-4">
+                <div class="columns is-vcentered is-multiline">
+                  <div class="column is-12 pb-1">
                     <label class="label is-small">公開アドレス（重複不可・英小文字/数字/-/_）</label>
                     <div class="field has-addons mb-1">
                       <p class="control"><a class="button is-static is-small" id="origin-prefix">/</a></p>
@@ -128,10 +359,9 @@
                       </p>
                     </div>
                   </div>
-                  <div class="column is-4">
-                    <label class="label is-small">公開ステータス</label>
+                  <div class="column is-12 pt-1">
                     <label class="checkbox is-size-7">
-                      <input id="ed-enabled" type="checkbox" checked /> インターネットに公開する
+                      <input id="ed-enabled" type="checkbox" checked /> インターネットに公開する（オフにすると非公開画面になります）
                     </label>
                   </div>
                 </div>
@@ -144,7 +374,7 @@
                   <input id="ed-name" class="input is-small" type="text" placeholder="情報技術部 / Taro" required />
                 </div>
                 <div class="column is-6">
-                  <label class="label is-small">アバター画像URL（空欄時はデフォルトアイコン）</label>
+                  <label class="label is-small">アバター画像URL</label>
                   <input id="ed-avatarUrl" class="input is-small" type="url" placeholder="https://example.com/icon.png" />
                 </div>
                 <div class="column is-6">
@@ -178,10 +408,10 @@
 
               <h3 class="subtitle is-6 has-text-weight-bold mb-2">2. デザイン・背景カスタマイズ</h3>
               <div class="columns is-multiline">
-                <div class="column is-4">
+                <div class="column is-6">
                   <label class="label is-small">カードテーマ（10種）</label>
                   <div class="select is-small is-fullwidth">
-                    <select id="ed-theme">
+                    <select id="ed-theme" onchange="onThemePresetChange()">
                       <option value="glass">グラスモーフィズム</option>
                       <option value="clean">クリーン・ホワイト</option>
                       <option value="dark">ダーク・モダン</option>
@@ -195,7 +425,7 @@
                     </select>
                   </div>
                 </div>
-                <div class="column is-4">
+                <div class="column is-6">
                   <label class="label is-small">ボタン形状</label>
                   <div class="select is-small is-fullwidth">
                     <select id="ed-buttonStyle">
@@ -208,35 +438,32 @@
                     </select>
                   </div>
                 </div>
-                <div class="column is-4">
-                  <label class="label is-small">レイアウト・ホバー</label>
-                  <div class="field has-addons">
-                    <div class="control is-expanded">
-                      <div class="select is-small is-fullwidth">
-                        <select id="ed-layoutMode">
-                          <option value="list">1列リスト</option>
-                          <option value="grid-2">2列グリッド</option>
-                          <option value="featured-first">先頭強調</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="control">
-                      <div class="select is-small">
-                        <select id="ed-hoverEffect">
-                          <option value="lift">浮き上がり</option>
-                          <option value="zoom">拡大</option>
-                          <option value="slide">スライド</option>
-                          <option value="shine">光沢</option>
-                        </select>
-                      </div>
-                    </div>
+                <div class="column is-6">
+                  <label class="label is-small">レイアウト</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-layoutMode">
+                      <option value="list">1列リスト</option>
+                      <option value="grid-2">2列グリッド</option>
+                      <option value="featured-first">先頭強調</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <label class="label is-small">ホバーエフェクト</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-hoverEffect">
+                      <option value="lift">浮き上がり</option>
+                      <option value="zoom">拡大</option>
+                      <option value="slide">スライド</option>
+                      <option value="shine">光沢</option>
+                    </select>
                   </div>
                 </div>
 
                 <div class="column is-4">
                   <label class="label is-small">背景スタイル</label>
                   <div class="select is-small is-fullwidth">
-                    <select id="ed-bgMode" onchange="toggleBgImageFields()">
+                    <select id="ed-bgMode" onchange="toggleBgImageFields(); schedulePreviewUpdate();">
                       <option value="gradient">グラデーション</option>
                       <option value="color">単色</option>
                       <option value="sunset">サンセット</option>
@@ -251,7 +478,7 @@
                 </div>
                 <div class="column is-4">
                   <label class="label is-small">メイン色 / サブ色</label>
-                  <div class="is-flex" style="gap: 8px;">
+                  <div class="is-flex" style="gap: 6px;">
                     <input id="ed-bgColor" type="color" value="#0ea5e9" style="height: 30px; width: 100%;" />
                     <input id="ed-bgColor2" type="color" value="#2563eb" style="height: 30px; width: 100%;" />
                   </div>
@@ -265,7 +492,7 @@
                           <option value="sans">ゴシック</option>
                           <option value="rounded">丸ゴシック</option>
                           <option value="serif">明朝体</option>
-                          <option value="mono">等幅コード風</option>
+                          <option value="mono">等幅コード</option>
                         </select>
                       </div>
                     </div>
@@ -273,8 +500,8 @@
                       <div class="select is-small">
                         <select id="ed-textColor">
                           <option value="auto">自動</option>
-                          <option value="#ffffff">白文字</option>
-                          <option value="#0f172a">黒文字</option>
+                          <option value="#ffffff">白</option>
+                          <option value="#0f172a">黒</option>
                         </select>
                       </div>
                     </div>
@@ -288,7 +515,7 @@
                       <input id="ed-bgImageUrl" class="input is-small" type="url" placeholder="https://example.com/bg.jpg" />
                     </div>
                     <div class="column is-3">
-                      <label class="label is-small">暗さオーバーレイ (0〜0.9)</label>
+                      <label class="label is-small">暗さ (0〜0.9)</label>
                       <input id="ed-bgOverlay" class="input is-small" type="number" step="0.05" min="0" max="0.9" value="0.45" />
                     </div>
                     <div class="column is-3">
@@ -305,7 +532,7 @@
                 <h3 class="subtitle is-6 has-text-weight-bold mb-0">3. リンクボタン一覧</h3>
                 <button type="button" class="button is-small is-info is-light" onclick="addLinkRow()">
                   <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
-                  <span>リンクを追加</span>
+                  <span>リンク追加</span>
                 </button>
               </div>
               <div id="links-editor-list" class="mb-4"></div>
@@ -313,22 +540,22 @@
               <hr />
 
               <h3 class="subtitle is-6 has-text-weight-bold mb-2">4. QRコード表示設定</h3>
-              <div class="columns is-vcentered">
-                <div class="column is-4">
+              <div class="columns is-vcentered is-multiline">
+                <div class="column is-6">
                   <label class="checkbox is-size-7">
                     <input id="ed-qrEnabled" type="checkbox" checked /> ページ下部にQRコードを表示
                   </label>
                 </div>
-                <div class="column is-4">
+                <div class="column is-6">
                   <label class="checkbox is-size-7">
                     <input id="ed-qrShowIcon" type="checkbox" /> 中央にアバター画像を重ねる
                   </label>
                 </div>
-                <div class="column is-4">
-                  <div class="is-flex is-align-items-center" style="gap: 8px;">
-                    <span class="is-size-7">QR色:</span>
+                <div class="column is-12">
+                  <div class="is-flex is-align-items-center" style="gap: 10px;">
+                    <span class="is-size-7">QRドット色:</span>
                     <input id="ed-qrFgColor" type="color" value="#0f172a" />
-                    <span class="is-size-7">背景:</span>
+                    <span class="is-size-7">QR背景色:</span>
                     <input id="ed-qrBgColor" type="color" value="#ffffff" />
                   </div>
                 </div>
@@ -343,6 +570,68 @@
             </form>
           </div>
         </div>
+
+        <!-- 右カラム：links.html 完全再現リアルタイムプレビュー -->
+        <div class="column is-4-widescreen is-5-desktop">
+          <div class="preview-sticky-wrap">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-2 px-1">
+              <span class="has-text-weight-bold is-size-6">
+                <i class="fa-solid fa-mobile-screen-button mr-1 has-text-info"></i>ライブプレビュー
+              </span>
+              <span class="tag is-info is-light is-small">リアルタイム反映</span>
+            </div>
+
+            <div class="preview-phone-frame">
+              <div class="preview-browser-bar">
+                <span><i class="fa-solid fa-lock has-text-success"></i></span>
+                <div class="preview-url-pill" id="preview-url-bar">link-profile.pages.dev/my-profile</div>
+                <span><i class="fa-solid fa-rotate-right" style="cursor:pointer;" onclick="updateLivePreview()" title="プレビュー再描画"></i></span>
+              </div>
+
+              <!-- 実際の公開画面と同じDOM構造 -->
+              <div id="preview-stage" class="font-sans theme-glass hover-lift">
+                <!-- 非公開プレビュー表示 -->
+                <div id="preview-closed-notice" class="p-5 has-text-centered hidden" style="margin-top: 4rem;">
+                  <div class="box p-5">
+                    <span class="icon is-large has-text-grey mb-2"><i class="fa-solid fa-lock fa-2x"></i></span>
+                    <p class="title is-5 mb-2">このサイトは公開されていない</p>
+                    <p class="is-size-7 has-text-grey">現在非公開に設定されています。</p>
+                  </div>
+                </div>
+
+                <!-- 公開メインコンテンツ -->
+                <div id="preview-main-content" class="links-container">
+                  <div class="has-text-centered">
+                    <div id="preview-avatar-area"></div>
+                    <h1 id="preview-profile-name" class="title is-4 mb-2" style="color: inherit;"></h1>
+                    <p id="preview-profile-desc" class="bio-description"></p>
+                  </div>
+
+                  <div id="preview-links-list" class="layout-list"></div>
+
+                  <div id="preview-qr-wrapper" class="has-text-centered hidden">
+                    <div class="bio-qr-card">
+                      <p class="is-size-7 has-text-weight-bold mb-2">
+                        <i class="fa-solid fa-qrcode mr-1"></i>このページのQRコード
+                      </p>
+                      <div id="preview-qr-canvas" style="line-height: 0;"></div>
+                      <div class="buttons is-centered mt-2 mb-0">
+                        <button type="button" class="button is-small is-light" disabled>
+                          <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                          <span>URLコピー</span>
+                        </button>
+                        <button type="button" class="button is-small is-info is-light" disabled>
+                          <span class="icon is-small"><i class="fa-solid fa-download"></i></span>
+                          <span>QR保存</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -355,6 +644,53 @@
     let myProfiles = [];
     let editingProfileId = null;
     let editorLinks = [];
+    let previewTimer = null;
+
+    // 管理画面全体のライト/ダークモード管理
+    function applyAppTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('app_ui_theme', theme);
+      const icon = document.getElementById('icon-app-darkmode');
+      const label = document.getElementById('label-app-darkmode');
+      if (icon && label) {
+        icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        label.textContent = theme === 'dark' ? 'ライト' : 'ダーク';
+      }
+    }
+
+    function toggleAppDarkMode() {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyAppTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    // 初期テーマ（保存値またはOSのダークモード設定）を適用
+    (() => {
+      const saved = localStorage.getItem('app_ui_theme');
+      if (saved === 'dark' || saved === 'light') {
+        applyAppTheme(saved);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        applyAppTheme('dark');
+      }
+    })();
+
+    // テーマ選択時に背景色も自動で最適な配色に合わせる
+    function onThemePresetChange() {
+      const theme = document.getElementById('ed-theme').value;
+      const presets = {
+        dark: { c1: '#0f172a', c2: '#1e293b', text: '#ffffff' },
+        neon: { c1: '#090d1a', c2: '#1e1b4b', text: '#ffffff' },
+        retro: { c1: '#050a08', c2: '#0f1f18', text: '#4ade80' },
+        pastel: { c1: '#ffe4e6', c2: '#fce7f3', text: '#881337' },
+        clean: { c1: '#f1f5f9', c2: '#e2e8f0', text: '#0f172a' },
+        glass: { c1: '#0ea5e9', c2: '#2563eb', text: 'auto' },
+      };
+      if (presets[theme] && document.getElementById('ed-bgMode').value !== 'image') {
+        document.getElementById('ed-bgColor').value = presets[theme].c1;
+        document.getElementById('ed-bgColor2').value = presets[theme].c2;
+        document.getElementById('ed-textColor').value = presets[theme].text;
+      }
+      schedulePreviewUpdate();
+    }
 
     function switchAuthTab(mode) {
       authMode = mode;
@@ -412,7 +748,7 @@
     function renderLinksEditor() {
       const container = document.getElementById('links-editor-list');
       if (editorLinks.length === 0) {
-        container.innerHTML = '<p class="is-size-7 has-text-grey">リンクがありません。「リンクを追加」から登録してください。</p>';
+        container.innerHTML = '<p class="is-size-7 has-text-grey">リンクがありません。「リンク追加」から登録してください。</p>';
         return;
       }
 
@@ -421,19 +757,19 @@
           <div class="columns is-multiline is-mobile">
             <div class="column is-6">
               <label class="label is-small">タイトル</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.title)}" onchange="editorLinks[${idx}].title = this.value" placeholder="公式X (Twitter)" required />
+              <input class="input is-small" type="text" value="${escapeHtml(item.title)}" oninput="editorLinks[${idx}].title = this.value; schedulePreviewUpdate();" placeholder="公式X (Twitter)" required />
             </div>
             <div class="column is-6">
               <label class="label is-small">URL</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.url)}" onchange="editorLinks[${idx}].url = this.value" placeholder="https://x.com/..." required />
+              <input class="input is-small" type="text" value="${escapeHtml(item.url)}" oninput="editorLinks[${idx}].url = this.value; schedulePreviewUpdate();" placeholder="https://x.com/..." required />
             </div>
             <div class="column is-5">
               <label class="label is-small">サブタイトル（任意）</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.subtitle || '')}" onchange="editorLinks[${idx}].subtitle = this.value" placeholder="最新情報はこちら" />
+              <input class="input is-small" type="text" value="${escapeHtml(item.subtitle || '')}" oninput="editorLinks[${idx}].subtitle = this.value; schedulePreviewUpdate();" placeholder="最新情報はこちら" />
             </div>
             <div class="column is-3">
               <label class="label is-small">バッジ（任意）</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.badge_text || '')}" onchange="editorLinks[${idx}].badge_text = this.value" placeholder="NEW" />
+              <input class="input is-small" type="text" value="${escapeHtml(item.badge_text || '')}" oninput="editorLinks[${idx}].badge_text = this.value; schedulePreviewUpdate();" placeholder="NEW" />
             </div>
             <div class="column is-4 is-flex is-align-items-flex-end is-justify-content-flex-end" style="gap: 4px;">
               <button type="button" class="button is-small is-light" onclick="moveLinkRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
@@ -448,6 +784,7 @@
     function addLinkRow() {
       editorLinks.push({ title: '', url: '', subtitle: '', badge_text: '', icon_mode: 'auto', icon_url: '' });
       renderLinksEditor();
+      schedulePreviewUpdate();
     }
 
     function moveLinkRow(idx, dir) {
@@ -455,11 +792,227 @@
       if (target < 0 || target >= editorLinks.length) return;
       [editorLinks[idx], editorLinks[target]] = [editorLinks[target], editorLinks[idx]];
       renderLinksEditor();
+      schedulePreviewUpdate();
     }
 
     function removeLinkRow(idx) {
       editorLinks.splice(idx, 1);
       renderLinksEditor();
+      schedulePreviewUpdate();
+    }
+
+    // ================= ライブプレビュー描画（links.html 完全再現） =================
+    function getHexLuminance(hex) {
+      const clean = (hex || '#0ea5e9').replace('#', '');
+      if (clean.length !== 6) return 0.3;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    function isColorDark(c1, c2) {
+      const lum1 = getHexLuminance(c1);
+      const lum2 = c2 ? getHexLuminance(c2) : lum1;
+      return ((lum1 + lum2) / 2) < 0.56;
+    }
+
+    function collectFormData() {
+      return {
+        slug: document.getElementById('ed-slug').value.trim().toLowerCase() || 'my-profile',
+        enabled: document.getElementById('ed-enabled').checked,
+        profile: {
+          name: document.getElementById('ed-name').value.trim(),
+          avatarUrl: document.getElementById('ed-avatarUrl').value.trim(),
+          avatarShape: document.getElementById('ed-avatarShape').value,
+          avatarBorder: document.getElementById('ed-avatarBorder').value,
+          description: document.getElementById('ed-description').value,
+          theme: document.getElementById('ed-theme').value,
+          buttonStyle: document.getElementById('ed-buttonStyle').value,
+          layoutMode: document.getElementById('ed-layoutMode').value,
+          hoverEffect: document.getElementById('ed-hoverEffect').value,
+          bgMode: document.getElementById('ed-bgMode').value,
+          bgColor: document.getElementById('ed-bgColor').value,
+          bgColor2: document.getElementById('ed-bgColor2').value,
+          fontStyle: document.getElementById('ed-fontStyle').value,
+          textColor: document.getElementById('ed-textColor').value,
+          bgImageUrl: document.getElementById('ed-bgImageUrl').value.trim(),
+          bgOverlay: document.getElementById('ed-bgOverlay').value,
+          bgBlur: document.getElementById('ed-bgBlur').value,
+          qrEnabled: document.getElementById('ed-qrEnabled').checked,
+          qrShowIcon: document.getElementById('ed-qrShowIcon').checked,
+          qrFgColor: document.getElementById('ed-qrFgColor').value,
+          qrBgColor: document.getElementById('ed-qrBgColor').value,
+        },
+        links: editorLinks.filter(l => l.title || l.url),
+      };
+    }
+
+    function schedulePreviewUpdate() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(updateLivePreview, 80);
+    }
+
+    function updateLivePreview() {
+      const data = collectFormData();
+      const p = data.profile;
+      const links = data.links;
+      const stage = document.getElementById('preview-stage');
+      const closedNotice = document.getElementById('preview-closed-notice');
+      const mainContent = document.getElementById('preview-main-content');
+
+      const publicUrl = `${location.origin}/${data.slug}`;
+      document.getElementById('preview-url-bar').textContent = `${location.host}/${data.slug}`;
+
+      // クラス設定（フォント・テーマ・ホバー）
+      stage.className = `font-${p.fontStyle || 'sans'} theme-${p.theme || 'glass'} hover-${p.hoverEffect || 'lift'}`;
+
+      // 背景適用
+      const c1 = p.bgColor || '#0ea5e9';
+      const c2 = p.bgColor2 || '#2563eb';
+      stage.style.background = '';
+      stage.style.backgroundColor = '';
+      stage.style.backgroundImage = '';
+      stage.style.backgroundSize = '';
+
+      if (p.bgMode === 'color') {
+        stage.style.background = c1;
+      } else if (p.bgMode === 'sunset') {
+        stage.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 55%, #4f46e5 100%)`;
+      } else if (p.bgMode === 'mesh') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `
+          radial-gradient(at 15% 15%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 85% 20%, #ec4899 0px, transparent 50%),
+          radial-gradient(at 75% 85%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 20% 85%, #38bdf8 0px, transparent 50%)
+        `;
+      } else if (p.bgMode === 'pattern-dots') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `radial-gradient(${c2} 1.5px, transparent 1.5px)`;
+        stage.style.backgroundSize = '22px 22px';
+      } else if (p.bgMode === 'pattern-grid') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `
+          linear-gradient(to right, ${c2}33 1px, transparent 1px),
+          linear-gradient(to bottom, ${c2}33 1px, transparent 1px)
+        `;
+        stage.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-stripe') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `repeating-linear-gradient(-45deg, transparent, transparent 12px, ${c2}55 12px, ${c2}55 24px)`;
+      } else if (p.bgMode === 'pattern-circuit') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
+        stage.style.backgroundSize = '24px 24px';
+      } else if (p.bgMode === 'image' && p.bgImageUrl) {
+        stage.classList.add('has-bg-image');
+        stage.style.background = `url("${p.bgImageUrl.replace(/"/g, '%22')}") center / cover no-repeat`;
+        stage.style.setProperty('--bg-overlay-opacity', p.bgOverlay ?? '0.45');
+        stage.style.setProperty('--bg-blur', `${p.bgBlur || 0}px`);
+      } else {
+        stage.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+      }
+
+      // 文字色
+      const isDarkTheme = ['dark', 'neon', 'retro'].includes(p.theme);
+      if (p.textColor && p.textColor !== 'auto') {
+        stage.style.color = p.textColor;
+      } else if (p.bgMode === 'image' || isDarkTheme) {
+        stage.style.color = '#f8fafc';
+      } else {
+        stage.style.color = isColorDark(p.bgColor, p.bgColor2) ? '#ffffff' : '#0f172a';
+      }
+
+      // 非公開チェック
+      if (!data.enabled) {
+        closedNotice.classList.remove('hidden');
+        mainContent.classList.add('hidden');
+        return;
+      }
+      closedNotice.classList.add('hidden');
+      mainContent.classList.remove('hidden');
+
+      // アバター描画
+      const avatarArea = document.getElementById('preview-avatar-area');
+      const shapeClass = `avatar-${p.avatarShape || 'circle'}`;
+      const ringClass = p.avatarBorder && p.avatarBorder !== 'none' ? `ring-${p.avatarBorder}` : '';
+      const innerAvatar = p.avatarUrl
+        ? `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.outerHTML='<div class=\\'bio-avatar-placeholder\\'><i class=\\'fa-solid fa-user fa-2x\\'></i></div>'" />`
+        : `<div class="bio-avatar-placeholder"><i class="fa-solid fa-user fa-2x"></i></div>`;
+      avatarArea.innerHTML = `<div class="bio-avatar-wrap ${shapeClass} ${ringClass}">${innerAvatar}</div>`;
+
+      // 名前・自己紹介
+      document.getElementById('preview-profile-name').textContent = p.name || '表示名未入力';
+      const descEl = document.getElementById('preview-profile-desc');
+      if (p.description) {
+        descEl.textContent = p.description;
+        descEl.classList.remove('hidden');
+      } else {
+        descEl.classList.add('hidden');
+      }
+
+      // リンク一覧
+      const listEl = document.getElementById('preview-links-list');
+      listEl.className = `layout-${p.layoutMode || 'list'}`;
+
+      const btnStyleMap = {
+        pill: 'bio-btn-pill',
+        square: 'bio-btn-square',
+        outline: 'bio-btn-rounded bio-btn-outline',
+        double: 'bio-btn-double',
+        chamfer: 'bio-btn-chamfer',
+        rounded: 'bio-btn-rounded',
+      };
+      const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';
+
+      if (links.length === 0) {
+        listEl.innerHTML = '<p class="has-text-centered is-size-7" style="opacity: 0.8;">登録されているリンクはまだありません。</p>';
+      } else {
+        listEl.innerHTML = links.map(item => {
+          const safeUrl = ensureAbsoluteUrl(item.url);
+          const meta = detectSnsIcon(item.title, item.url);
+          const iconContent = `<span style="color: ${escapeHtml(meta.color)}; display:inline-flex; align-items:center; justify-content:center;">${renderSiteIconHtml(meta, 'fa-md')}</span>`;
+          const badgeHtml = item.badge_text ? `<span class="bio-link-badge">${escapeHtml(item.badge_text)}</span>` : '';
+          const subtitleHtml = item.subtitle ? `<span class="bio-link-subtitle">${escapeHtml(item.subtitle)}</span>` : '';
+
+          return `
+            <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="bio-link-item ${btnStyleClass}">
+              <span class="bio-link-icon-box">${iconContent}</span>
+              <span class="bio-link-text-wrap">
+                <span>${escapeHtml(item.title || 'リンク名')}${badgeHtml}</span>
+                ${subtitleHtml}
+              </span>
+              <span class="bio-link-arrow" style="width: 28px; text-align: right; opacity: 0.65;">
+                <i class="fa-solid fa-arrow-up-right-from-square is-size-7"></i>
+              </span>
+            </a>
+          `;
+        }).join('');
+      }
+
+      // QRコードプレビュー
+      const qrWrapper = document.getElementById('preview-qr-wrapper');
+      const qrCanvas = document.getElementById('preview-qr-canvas');
+      qrCanvas.innerHTML = '';
+
+      if (p.qrEnabled && typeof QRCodeStyling !== 'undefined') {
+        qrWrapper.classList.remove('hidden');
+        const qrInstance = new QRCodeStyling({
+          width: 150,
+          height: 150,
+          type: 'canvas',
+          data: publicUrl,
+          image: p.qrShowIcon && p.avatarUrl ? p.avatarUrl : undefined,
+          dotsOptions: { color: p.qrFgColor || '#0f172a', type: 'rounded' },
+          backgroundOptions: { color: p.qrBgColor || '#ffffff' },
+          cornersSquareOptions: { type: 'extra-rounded', color: p.qrFgColor || '#0f172a' },
+          imageOptions: { crossOrigin: 'anonymous', margin: 4, imageSize: 0.35 },
+        });
+        qrInstance.append(qrCanvas);
+      } else {
+        qrWrapper.classList.add('hidden');
+      }
     }
 
     function renderProfileSidebar() {
@@ -479,8 +1032,8 @@
       container.innerHTML = myProfiles.map(item => `
         <div class="box p-3 mb-2 profile-card ${editingProfileId === item.id ? 'is-active' : ''}" onclick="loadProfileIntoEditor(${item.id})">
           <div class="is-flex is-justify-content-space-between is-align-items-center">
-            <div>
-              <p class="has-text-weight-bold is-size-6">${escapeHtml(item.profile.name || item.slug)}</p>
+            <div style="min-width:0;">
+              <p class="has-text-weight-bold is-size-6" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.profile.name || item.slug)}</p>
               <p class="is-size-7 has-text-info">/${escapeHtml(item.slug)}</p>
             </div>
             <span class="tag is-small ${item.enabled ? 'is-success is-light' : 'is-warning is-light'}">
@@ -526,6 +1079,7 @@
       editorLinks = [{ title: 'Webサイト', url: 'https://example.com', subtitle: '', badge_text: '', icon_mode: 'auto', icon_url: '' }];
       renderLinksEditor();
       renderProfileSidebar();
+      updateLivePreview();
     }
 
     function loadProfileIntoEditor(id) {
@@ -570,6 +1124,7 @@
       editorLinks = JSON.parse(JSON.stringify(target.links || []));
       renderLinksEditor();
       renderProfileSidebar();
+      updateLivePreview();
     }
 
     async function saveProfile(e) {
@@ -577,32 +1132,11 @@
       const alertBox = document.getElementById('editor-alert');
       alertBox.classList.add('hidden');
 
+      const raw = collectFormData();
       const payload = {
         slug: document.getElementById('ed-slug').value.trim().toLowerCase(),
-        enabled: document.getElementById('ed-enabled').checked,
-        profile: {
-          name: document.getElementById('ed-name').value.trim(),
-          avatarUrl: document.getElementById('ed-avatarUrl').value.trim(),
-          avatarShape: document.getElementById('ed-avatarShape').value,
-          avatarBorder: document.getElementById('ed-avatarBorder').value,
-          description: document.getElementById('ed-description').value,
-          theme: document.getElementById('ed-theme').value,
-          buttonStyle: document.getElementById('ed-buttonStyle').value,
-          layoutMode: document.getElementById('ed-layoutMode').value,
-          hoverEffect: document.getElementById('ed-hoverEffect').value,
-          bgMode: document.getElementById('ed-bgMode').value,
-          bgColor: document.getElementById('ed-bgColor').value,
-          bgColor2: document.getElementById('ed-bgColor2').value,
-          fontStyle: document.getElementById('ed-fontStyle').value,
-          textColor: document.getElementById('ed-textColor').value,
-          bgImageUrl: document.getElementById('ed-bgImageUrl').value.trim(),
-          bgOverlay: document.getElementById('ed-bgOverlay').value,
-          bgBlur: document.getElementById('ed-bgBlur').value,
-          qrEnabled: document.getElementById('ed-qrEnabled').checked,
-          qrShowIcon: document.getElementById('ed-qrShowIcon').checked,
-          qrFgColor: document.getElementById('ed-qrFgColor').value,
-          qrBgColor: document.getElementById('ed-qrBgColor').value,
-        },
+        enabled: raw.enabled,
+        profile: raw.profile,
         links: editorLinks.filter(l => l.title && l.url),
       };
 

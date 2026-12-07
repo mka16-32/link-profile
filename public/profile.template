@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,6 +16,7 @@
       margin: 0;
       padding: 0;
       overflow-x: hidden;
+      background-color: transparent;
     }
 
     body {
@@ -157,7 +158,8 @@
     .theme-glass .bio-link-item { background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.42); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); color: inherit; }
     .theme-glass .bio-link-item:hover { background: rgba(255, 255, 255, 0.34); }
     .theme-clean .bio-link-item { background: #ffffff; color: #0f172a; border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12); }
-    .theme-dark .bio-link-item { background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+    .theme-dark .bio-link-item { background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+    .theme-dark .bio-link-item:hover { background: rgba(30, 41, 59, 0.96); border-color: rgba(148, 163, 184, 0.55); }
     .theme-pop .bio-link-item { background: #ffffff; color: #0f172a; border: 2px solid #0f172a; box-shadow: 4px 4px 0px #0f172a; }
     .theme-pop .bio-link-item:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px #0f172a; }
     .theme-neon .bio-link-item { background: rgba(9, 13, 26, 0.85); color: #e0f2fe; border: 1.5px solid #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(56, 189, 248, 0.15); }
@@ -171,7 +173,7 @@
 
     .bio-btn-outline { background: transparent !important; border: 2px solid currentColor !important; color: inherit !important; box-shadow: none !important; }
 
-    .bio-link-icon-box { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255, 255, 255, 0.9); overflow: hidden; }
+    .bio-link-icon-box { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255, 255, 255, 0.92); overflow: hidden; }
     .bio-link-icon-box img { width: 100%; height: 100%; object-fit: cover; }
     .bio-link-icon-box img.site-favicon-img { width: 22px; height: 22px; object-fit: contain; border-radius: 4px; }
     .bio-link-text-wrap { flex: 1 1 auto; text-align: center; min-width: 0; overflow-wrap: anywhere; }
@@ -179,6 +181,12 @@
     .bio-link-badge { display: inline-block; font-size: 0.68rem; font-weight: 800; padding: 0.12rem 0.5rem; border-radius: 999px; background: #f59e0b; color: #ffffff; vertical-align: middle; margin-left: 0.4rem; letter-spacing: 0.03em; }
 
     .bio-qr-card { margin-top: 2.25rem; padding: 1.35rem; border-radius: 16px; background: rgba(255, 255, 255, 0.92); color: #0f172a; text-align: center; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); display: inline-block; }
+    .theme-dark .bio-qr-card, .theme-neon .bio-qr-card {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -238,14 +246,19 @@
   <script>
     let publicBioQrInstance = null;
 
-    function isColorDark(hex) {
+    function getHexLuminance(hex) {
       const clean = (hex || '#0ea5e9').replace('#', '');
-      if (clean.length !== 6) return true;
+      if (clean.length !== 6) return 0.3;
       const r = parseInt(clean.slice(0, 2), 16);
       const g = parseInt(clean.slice(2, 4), 16);
       const b = parseInt(clean.slice(4, 6), 16);
-      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      return luminance < 0.58;
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    function isColorDark(c1, c2) {
+      const lum1 = getHexLuminance(c1);
+      const lum2 = c2 ? getHexLuminance(c2) : lum1;
+      return ((lum1 + lum2) / 2) < 0.56;
     }
 
     function copyCurrentPageUrl() {
@@ -314,10 +327,8 @@
 
     function extractSlugFromLocation() {
       const path = window.location.pathname.replace(/\/+$/, '');
-      // /u/test の形式
       const uMatch = path.match(/^\/u\/([^/]+)$/);
       if (uMatch) return decodeURIComponent(uMatch[1]);
-      // /test の形式
       const rootMatch = path.match(/^\/([^/]+)$/);
       if (rootMatch && rootMatch[1] !== 'profile' && rootMatch[1] !== 'index.html') {
         return decodeURIComponent(rootMatch[1]);
@@ -357,12 +368,13 @@
         document.body.className = `font-${p.fontStyle || 'sans'}`;
         applyBioBackground(p);
 
+        const isDarkTheme = ['dark', 'neon', 'retro'].includes(p.theme);
         if (p.textColor && p.textColor !== 'auto') {
           document.body.style.color = p.textColor;
-        } else if (p.bgMode === 'image') {
-          document.body.style.color = '#ffffff';
+        } else if (p.bgMode === 'image' || isDarkTheme) {
+          document.body.style.color = '#f8fafc';
         } else {
-          document.body.style.color = isColorDark(p.bgColor) ? '#ffffff' : '#0f172a';
+          document.body.style.color = isColorDark(p.bgColor, p.bgColor2) ? '#ffffff' : '#0f172a';
         }
 
         mainEl.classList.add(`theme-${p.theme || 'glass'}`);
