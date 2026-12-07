@@ -1,92 +1,909 @@
 <!DOCTYPE html>
-<html lang="ja" data-theme="light">
+<html lang="ja" data-ui-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Link Profile Builder | リンクプロフィール作成・公開ツール</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <style>
-    /* 管理画面のライト/ダーク切替用変数 */
+    /* ================= 独自デザインシステム（PC・スマホ両対応） ================= */
     :root {
-      --app-bg: #f1f5f9;
-      --app-card-sub: #f8fafc;
-      --app-border: #e2e8f0;
-    }
-    html[data-theme="dark"] {
-      --app-bg: #0b1120;
-      --app-card-sub: #1e293b;
-      --app-border: #334155;
+      --bg-canvas: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(14, 165, 233, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
     }
 
-    body {
-      background: var(--app-bg);
-      min-height: 100vh;
-      transition: background-color 0.25s ease;
+    html[data-ui-theme="dark"] {
+      --bg-canvas: #090e1a;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #263348;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
+      --border-color: #1f2937;
+      --border-strong: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
     }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
     .hidden { display: none !important; }
-    .profile-card { cursor: pointer; transition: all 0.15s ease; border: 2px solid transparent; }
-    .profile-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
-    .profile-card.is-active { border-color: #0ea5e9; background: rgba(14, 165, 233, 0.12); }
 
-    .link-row-card {
-      background: var(--app-card-sub);
-      border: 1px solid var(--app-border);
-      border-radius: 10px;
-      padding: 0.9rem;
-      margin-bottom: 0.75rem;
-    }
-
-    /* ================= プレビュー枠（links.html 完全再現） ================= */
-    .preview-sticky-wrap {
+    /* ================= トップヘッダー ================= */
+    .app-header {
       position: sticky;
-      top: 1rem;
+      top: 0;
+      z-index: 40;
+      min-height: 60px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.5rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      box-shadow: var(--shadow-sm);
     }
 
-    .preview-phone-frame {
-      width: 100%;
-      max-width: 390px;
-      margin: 0 auto;
-      border-radius: 32px;
-      border: 8px solid #1e293b;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .header-user-name {
+      font-weight: 700;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      max-width: 110px;
       overflow: hidden;
-      background: #0f172a;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .preview-browser-bar {
-      background: #1e293b;
-      color: #cbd5e1;
-      font-size: 0.72rem;
-      padding: 0.45rem 0.9rem;
+    /* ================= 独自ボタン・バッジ ================= */
+    .ui-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.52rem 0.95rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42rem;
+      text-decoration: none;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .ui-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+
+    .ui-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .ui-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ui-btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.28);
+    }
+
+    .ui-btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .ui-btn-soft {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .ui-btn-soft:hover:not(:disabled) {
+      background: rgba(14, 165, 233, 0.22);
+    }
+
+    .ui-btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: transparent;
+      color: var(--danger);
+    }
+
+    .ui-btn-danger-soft:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.22);
+    }
+
+    .ui-btn-sm {
+      padding: 0.4rem 0.72rem;
+      font-size: 0.78rem;
+    }
+
+    .ui-btn-lg {
+      padding: 0.85rem 1.4rem;
+      font-size: 0.95rem;
+      border-radius: var(--radius-md);
+      width: 100%;
+    }
+
+    .ui-pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .ui-pill-tag.is-success { background: var(--success-soft); color: var(--success); }
+    .ui-pill-tag.is-warning { background: var(--warning-soft); color: var(--warning); }
+
+    /* ================= 独自テキスト入力・フォームレイアウト ================= */
+    .field-group {
+      margin-bottom: 1rem;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .ui-input, .ui-textarea {
+      appearance: none;
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .ui-input:focus, .ui-textarea:focus {
+      background: var(--bg-surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .ui-textarea {
+      resize: vertical;
+      min-height: 74px;
+    }
+
+    .slug-input-box {
+      display: flex;
+      align-items: stretch;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .slug-input-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--bg-surface);
+    }
+
+    .slug-prefix {
+      padding: 0.6rem 0.7rem;
+      background: var(--bg-hover);
+      color: var(--text-secondary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      user-select: none;
+      max-width: 52%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .slug-input-box input {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.6rem 0.75rem;
+      flex: 1;
+      min-width: 0;
+      outline: none;
+    }
+
+    /* ================= 独自トグルスイッチ ================= */
+    .ui-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.8rem 0.95rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .ui-switch-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .ui-switch-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+    }
+
+    .ui-switch-desc {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.12rem;
+    }
+
+    .ui-switch-track {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background-color 0.22s ease;
+    }
+
+    .ui-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ui-switch-row[aria-checked="true"] .ui-switch-track {
+      background: var(--accent);
+    }
+
+    .ui-switch-row[aria-checked="true"] .ui-switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* ================= 独自セグメントコントロール ================= */
+    .ui-segment {
+      display: inline-flex;
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .ui-segment-item {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.48rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.16s ease;
+    }
+
+    .ui-segment-item:hover {
+      color: var(--text-primary);
+    }
+
+    .ui-segment-item.is-selected {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ================= 独自ビジュアル選択タイルグリッド ================= */
+    .visual-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+    .visual-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+    .visual-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+
+    .visual-tile {
+      appearance: none;
+      background: var(--bg-subtle);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.45rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: all 0.16s ease;
+      text-align: center;
+      position: relative;
+      min-height: 68px;
+      justify-content: center;
+    }
+
+    .visual-tile:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .visual-tile.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .visual-tile.is-selected::after {
+      content: "\f00c";
+      font-family: "Font Awesome 6 Free";
+      font-weight: 900;
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 0.62rem;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visual-tile-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .theme-swatch-box {
+      width: 100%;
+      height: 34px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .bg-swatch-box {
+      width: 100%;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ================= 独自カラーボタン＆HSVポップオーバーピッカー ================= */
+    .color-trigger-btn {
+      appearance: none;
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.48rem 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: border-color 0.16s ease;
+    }
+
+    .color-trigger-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .color-dot-preview {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .custom-color-popover {
+      position: fixed;
+      z-index: 100;
+      width: 276px;
+      max-width: calc(100vw - 24px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      padding: 0.9rem;
+      user-select: none;
+    }
+
+    .cp-sv-wrap {
+      position: relative;
+      width: 100%;
+      height: 135px;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: crosshair;
+      margin-bottom: 0.7rem;
+      touch-action: none;
+    }
+
+    .cp-sv-cursor {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cp-hue-wrap {
+      position: relative;
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+      cursor: pointer;
+      margin-bottom: 0.75rem;
+      touch-action: none;
+    }
+
+    .cp-hue-thumb {
+      position: absolute;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cp-swatches-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      margin-bottom: 0.7rem;
+    }
+
+    .cp-swatch-dot {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* ================= 3カラムワークスペースレイアウト ================= */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr) 410px;
+      gap: 1.25rem;
+      padding: 1.25rem 1.5rem 4.5rem;
+      max-width: 1640px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 0.95rem 1.2rem;
+      border-bottom: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
     }
 
-    .preview-url-pill {
-      background: rgba(15, 23, 42, 0.7);
-      padding: 0.2rem 0.65rem;
-      border-radius: 999px;
-      flex: 1;
-      text-align: center;
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-family: monospace;
+    }
+
+    .panel-body {
+      padding: 1.2rem;
+    }
+
+    /* 左サイドバー：プロフィールカード */
+    .profile-item-card {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-subtle);
+      margin-bottom: 0.6rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .profile-item-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .profile-item-card.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* エディタ内ステップナビゲーションタブ */
+    .editor-nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.4rem;
+      gap: 0.3rem;
+    }
+
+    .editor-nav-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.55rem 0.25rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      transition: all 0.16s ease;
+    }
+
+    .editor-nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .editor-nav-tab.is-active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* リンク編集カード */
+    .link-editor-item {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .link-editor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.65rem;
+    }
+
+    .link-detected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .link-grid-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    /* 認証画面 */
+    .auth-wrapper {
+      max-width: 420px;
+      margin: 3rem auto;
+      padding: 0 1rem;
+    }
+
+    /* 独自モーダル＆トースト */
+    .ui-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(9, 14, 26, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .ui-modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 1.5rem;
+    }
+
+    .ui-toast-container {
+      position: fixed;
+      bottom: 4.5rem;
+      right: 1rem;
+      left: 1rem;
+      z-index: 110;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .ui-toast {
+      pointer-events: auto;
+      max-width: 100%;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      animation: toastSlideIn 0.22s ease;
+    }
+
+    .ui-toast.is-danger { border-left-color: var(--danger); }
+    .ui-toast.is-success { border-left-color: var(--success); }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* スマホ・タブレット用クイックプレビュー移動ボタン */
+    .mobile-jump-fab {
+      display: none;
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 50;
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 0.75rem 1.15rem;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(14, 165, 233, 0.45);
+      cursor: pointer;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    /* ================= 右カラム：ライブプレビュー枠 ================= */
+    .preview-sticky {
+      position: sticky;
+      top: 76px;
+    }
+
+    .preview-device-shell {
+      margin: 0 auto;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 34px;
+      border: 8px solid #1e293b;
+      background: #0f172a;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      transition: max-width 0.25s ease, border-radius 0.25s ease;
+    }
+
+    .preview-device-shell.is-wide {
+      max-width: 100%;
+      border-radius: 18px;
+      border-width: 4px;
+    }
+
+    .preview-top-bar {
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+    }
+
+    .preview-address-pill {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     #preview-stage {
       position: relative;
       width: 100%;
-      min-height: 620px;
-      max-height: 76vh;
+      min-height: 580px;
+      max-height: 75vh;
       overflow-y: auto;
       overflow-x: hidden;
       transition: background 0.3s ease, color 0.3s ease;
@@ -117,8 +934,8 @@
     }
 
     #preview-stage .bio-avatar-wrap {
-      width: 92px;
-      height: 92px;
+      width: 90px;
+      height: 90px;
       margin: 0 auto 0.85rem;
       display: flex;
       align-items: center;
@@ -161,13 +978,21 @@
       clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
     }
 
+    #preview-stage .bio-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin: 0 0 0.45rem;
+      text-align: center;
+    }
+
     #preview-stage .bio-description {
       white-space: pre-wrap;
       line-height: 1.6;
-      margin: 0 auto 1.5rem;
+      margin: 0 auto 1.4rem;
       opacity: 0.92;
       overflow-wrap: anywhere;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      text-align: center;
     }
 
     #preview-links-list.layout-list { display: flex; flex-direction: column; }
@@ -239,402 +1064,470 @@
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.3);
     }
+
+    /* ================= タブレット・スマホ専用レスポンシブ最適化 ================= */
+    @media (max-width: 1240px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        padding: 1rem 1rem 5.5rem;
+      }
+      .preview-sticky {
+        position: static;
+      }
+      .mobile-jump-fab {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-header {
+        padding: 0.45rem 0.75rem;
+        min-height: 54px;
+      }
+      .brand-logo {
+        font-size: 0.92rem;
+        gap: 0.45rem;
+      }
+      .brand-text-full {
+        display: none;
+      }
+      .brand-text-short {
+        display: inline !important;
+      }
+      .header-user-name,
+      #nav-quota-badge {
+        display: none;
+      }
+      .workspace-grid {
+        padding: 0.75rem 0.65rem 5.5rem;
+        gap: 0.9rem;
+      }
+      .panel-card {
+        border-radius: var(--radius-md);
+      }
+      .panel-header {
+        padding: 0.8rem 0.9rem;
+      }
+      .panel-body {
+        padding: 0.9rem;
+      }
+      /* iOS Safariのタップ時自動拡大を防止 */
+      .ui-input, .ui-textarea, .slug-input-box input {
+        font-size: 16px;
+      }
+      /* 複数列グリッドをスマホでは見やすく1列〜2列に展開 */
+      .form-grid-2,
+      .form-grid-3,
+      .link-grid-fields {
+        grid-template-columns: 1fr;
+      }
+      .visual-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .editor-nav-tab {
+        font-size: 0.71rem;
+        padding: 0.5rem 0.15rem;
+      }
+      /* スマホ実機では二重のスマホ外枠を外して画面幅いっぱいに表示 */
+      .preview-device-shell {
+        max-width: 100%;
+        border-radius: 16px;
+        border-width: 2px;
+      }
+      #preview-viewport-toggle {
+        display: none;
+      }
+      #preview-stage {
+        max-height: none;
+        min-height: 460px;
+      }
+    }
   </style>
 </head>
 <body>
-  <nav class="navbar has-shadow" role="navigation">
-    <div class="container is-fluid">
-      <div class="navbar-brand">
-        <a class="navbar-item has-text-weight-bold is-size-5" href="/">
-          <span class="icon has-text-info mr-1"><i class="fa-solid fa-link"></i></span>
-          Link Profile Builder
-        </a>
-      </div>
-      <div class="navbar-end">
-        <div class="navbar-item">
-          <button id="btn-app-darkmode" type="button" class="button is-small is-light" onclick="toggleAppDarkMode()" title="画面の表示モード切替">
-            <span class="icon is-small"><i id="icon-app-darkmode" class="fa-solid fa-moon"></i></span>
-            <span id="label-app-darkmode">ダーク</span>
-          </button>
-        </div>
-        <div id="nav-user-area" class="navbar-item hidden">
-          <span class="tag is-info is-light mr-3" id="nav-quota-badge">0 / 3 作成済み</span>
-          <span class="mr-3 has-text-weight-semibold"><i class="fa-solid fa-user mr-1"></i><span id="nav-username"></span></span>
-          <button class="button is-small is-light" onclick="logout()">ログアウト</button>
-        </div>
+  <!-- 独自トップナビゲーション -->
+  <header class="app-header">
+    <a class="brand-logo" href="/">
+      <span class="brand-badge"><i class="fa-solid fa-link"></i></span>
+      <span class="brand-text-full">Link Profile Builder</span>
+      <span class="brand-text-short hidden">Link Builder</span>
+    </a>
+
+    <div class="header-actions">
+      <button id="btn-app-darkmode" type="button" class="ui-btn ui-btn-sm" onclick="toggleAppDarkMode()">
+        <i id="icon-app-darkmode" class="fa-solid fa-moon"></i>
+        <span id="label-app-darkmode">ダーク</span>
+      </button>
+
+      <div id="nav-user-area" class="header-actions hidden">
+        <span class="ui-pill-tag" id="nav-quota-badge">0 / 3 作成済み</span>
+        <span class="header-user-name">
+          <i class="fa-solid fa-circle-user" style="color: var(--accent);"></i>
+          <span id="nav-username"></span>
+        </span>
+        <button type="button" class="ui-btn ui-btn-sm" onclick="logout()">ログアウト</button>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <!-- functions未デプロイ検知用警告 -->
-  <div id="functions-missing-banner" class="container mt-4 hidden" style="max-width: 760px;">
-    <div class="notification is-warning is-light is-size-7">
+  <!-- functions未デプロイ警告 -->
+  <div id="functions-missing-banner" class="hidden" style="max-width: 720px; margin: 1rem auto 0; padding: 0 0.75rem;">
+    <div style="background: var(--warning-soft); border: 1px solid var(--warning); border-radius: var(--radius-md); padding: 0.9rem 1rem; font-size: 0.82rem;">
       <strong>⚠️ バックエンド（functionsフォルダ）が動作していません：</strong>
       GitHub連携または <code>npx wrangler pages deploy public</code> でデプロイしてください。
     </div>
   </div>
 
   <!-- 認証画面（未ログイン時） -->
-  <section id="auth-section" class="section">
-    <div class="container" style="max-width: 440px;">
-      <div class="box p-5">
-        <div class="tabs is-centered is-boxed">
-          <ul>
-            <li id="tab-login" class="is-active"><a onclick="switchAuthTab('login')">ログイン</a></li>
-            <li id="tab-register"><a onclick="switchAuthTab('register')">新規アカウント作成</a></li>
-          </ul>
+  <section id="auth-section" class="auth-wrapper">
+    <div class="panel-card">
+      <div class="panel-body">
+        <div class="ui-segment" style="margin-bottom: 1.25rem;">
+          <button type="button" id="tab-login" class="ui-segment-item is-selected" onclick="switchAuthTab('login')">ログイン</button>
+          <button type="button" id="tab-register" class="ui-segment-item" onclick="switchAuthTab('register')">新規アカウント作成</button>
         </div>
 
-        <div id="auth-error" class="notification is-danger is-light is-size-7 hidden"></div>
+        <div id="auth-error" class="hidden" style="background: var(--danger-soft); color: var(--danger); padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 700; margin-bottom: 1rem;"></div>
 
         <form id="auth-form" onsubmit="submitAuth(event)">
-          <div class="field">
-            <label class="label is-small">ユーザー名（半角英数字・3〜24文字）</label>
-            <div class="control has-icons-left">
-              <input id="auth-username" class="input" type="text" placeholder="taro_dev" required minlength="3" maxlength="24" />
-              <span class="icon is-small is-left"><i class="fa-solid fa-user"></i></span>
-            </div>
+          <div class="field-group">
+            <label class="field-label">ユーザー名（半角英数字・3〜24文字）</label>
+            <input id="auth-username" class="ui-input" type="text" placeholder="taro_dev" required minlength="3" maxlength="24" />
           </div>
 
-          <div class="field">
-            <label class="label is-small">パスワード（6文字以上）</label>
-            <div class="control has-icons-left">
-              <input id="auth-password" class="input" type="password" placeholder="••••••" required minlength="6" />
-              <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
-            </div>
+          <div class="field-group">
+            <label class="field-label">パスワード（6文字以上）</label>
+            <input id="auth-password" class="ui-input" type="password" placeholder="••••••" required minlength="6" />
           </div>
 
-          <button id="auth-submit-btn" type="submit" class="button is-info is-fullwidth mt-4">ログイン</button>
+          <button id="auth-submit-btn" type="submit" class="ui-btn ui-btn-primary ui-btn-lg" style="margin-top: 0.5rem;">ログイン</button>
         </form>
       </div>
     </div>
   </section>
 
-  <!-- ダッシュボード＆プロフィール作成エディタ＆ライブプレビュー（ログイン後） -->
-  <section id="dashboard-section" class="section pt-4 hidden">
-    <div class="container is-fluid">
-      <div class="columns is-variable is-4">
-        <!-- 左カラム：プロフィール一覧 -->
-        <div class="column is-3-widescreen is-12-tablet">
-          <div class="box p-4">
-            <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-              <h2 class="title is-6 mb-0">作成済みページ</h2>
-              <button id="btn-new-profile" class="button is-small is-info" onclick="startNewProfile()">
-                <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
-                <span>新規</span>
+  <!-- メインダッシュボード（ログイン後） -->
+  <main id="dashboard-section" class="workspace-grid hidden">
+    <!-- 左カラム：プロフィール一覧 -->
+    <aside class="panel-card">
+      <div class="panel-header">
+        <h2 class="panel-title"><i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> 作成済みページ</h2>
+        <button id="btn-new-profile" type="button" class="ui-btn ui-btn-primary ui-btn-sm" onclick="startNewProfile()">
+          <i class="fa-solid fa-plus"></i> 新規
+        </button>
+      </div>
+      <div class="panel-body">
+        <p id="quota-description" style="font-size: 0.76rem; color: var(--text-secondary); margin: 0 0 0.85rem;"></p>
+        <div id="profiles-list-container"></div>
+      </div>
+    </aside>
+
+    <!-- 中央カラム：独自ビジュアルエディタ -->
+    <section id="editor-main-panel" class="panel-card">
+      <div class="panel-header">
+        <h2 class="panel-title" id="editor-heading">新規プロフィール作成</h2>
+        <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
+          <a id="btn-open-public" href="#" target="_blank" class="ui-btn ui-btn-soft ui-btn-sm hidden">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> 開く
+          </a>
+          <button id="btn-delete-profile" type="button" class="ui-btn ui-btn-danger-soft ui-btn-sm hidden" onclick="confirmDeleteProfile()">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4ステップビジュアルタブ -->
+      <div class="editor-nav-tabs" role="tablist">
+        <button type="button" class="editor-nav-tab is-active" data-step-tab="basic" onclick="switchEditorTab('basic')">
+          <i class="fa-solid fa-id-card"></i>
+          <span>1. 基本情報</span>
+        </button>
+        <button type="button" class="editor-nav-tab" data-step-tab="design" onclick="switchEditorTab('design')">
+          <i class="fa-solid fa-palette"></i>
+          <span>2. デザイン</span>
+        </button>
+        <button type="button" class="editor-nav-tab" data-step-tab="links" onclick="switchEditorTab('links')">
+          <i class="fa-solid fa-link"></i>
+          <span>3. リンク (<span id="tab-links-count">0</span>)</span>
+        </button>
+        <button type="button" class="editor-nav-tab" data-step-tab="qr" onclick="switchEditorTab('qr')">
+          <i class="fa-solid fa-qrcode"></i>
+          <span>4. QR・公開</span>
+        </button>
+      </div>
+
+      <form id="profile-editor-form" class="panel-body" onsubmit="saveProfile(event)" oninput="schedulePreviewUpdate()">
+        <!-- TAB 1: 基本情報・アイコン -->
+        <div id="step-panel-basic">
+          <div class="field-group">
+            <label class="field-label">
+              <span>公開アドレス（重複不可・英数字 / - / _）</span>
+            </label>
+            <div class="slug-input-box">
+              <span class="slug-prefix" id="origin-prefix">/</span>
+              <input id="ed-slug" type="text" placeholder="my-profile" required pattern="[a-zA-Z0-9_-]{3,32}" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label">表示名</label>
+              <input id="ed-name" class="ui-input" type="text" placeholder="情報技術部 / Taro" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">アバター画像URL</label>
+              <input id="ed-avatarUrl" class="ui-input" type="url" placeholder="https://example.com/icon.png" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">自己紹介文</label>
+            <textarea id="ed-description" class="ui-textarea" placeholder="活動内容やSNSの案内などを入力"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">アイコン形状</label>
+            <div id="picker-avatarShape" class="visual-grid-4"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">アイコン枠線エフェクト</label>
+            <div id="picker-avatarBorder" class="visual-grid-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: デザイン・背景 -->
+        <div id="step-panel-design" class="hidden">
+          <div class="field-group">
+            <label class="field-label">カードテーマ（10種から選択）</label>
+            <div id="picker-theme" class="visual-grid-3"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">ボタン形状（6種）</label>
+            <div id="picker-buttonStyle" class="visual-grid-3"></div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label">レイアウト配置</label>
+              <div id="picker-layoutMode" class="ui-segment"></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label">ホバー演出</label>
+              <div id="picker-hoverEffect" class="ui-segment"></div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">背景スタイル（9種）</label>
+            <div id="picker-bgMode" class="visual-grid-3"></div>
+          </div>
+
+          <div class="form-grid-3 field-group">
+            <div>
+              <label class="field-label">メイン色</label>
+              <button type="button" class="color-trigger-btn" onclick="openColorPicker('bgColor', this)">
+                <span class="color-dot-preview" id="swatch-bgColor" style="background: #0ea5e9;"></span>
+                <span id="hex-bgColor">#0EA5E9</span>
               </button>
             </div>
-            <p class="is-size-7 has-text-grey mb-3" id="quota-description"></p>
-            <div id="profiles-list-container"></div>
+            <div>
+              <label class="field-label">サブ色</label>
+              <button type="button" class="color-trigger-btn" onclick="openColorPicker('bgColor2', this)">
+                <span class="color-dot-preview" id="swatch-bgColor2" style="background: #2563eb;"></span>
+                <span id="hex-bgColor2">#2563EB</span>
+              </button>
+            </div>
+            <div>
+              <label class="field-label">文字色</label>
+              <div id="picker-textColor" class="ui-segment"></div>
+            </div>
+          </div>
+
+          <div id="bg-image-options" class="hidden" style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.85rem; margin-bottom: 1rem;">
+            <div class="field-group">
+              <label class="field-label">背景画像URL</label>
+              <input id="ed-bgImageUrl" class="ui-input" type="url" placeholder="https://example.com/bg.jpg" />
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label">暗さオーバーレイ (0〜0.9)</label>
+                <input id="ed-bgOverlay" class="ui-input" type="number" step="0.05" min="0" max="0.9" value="0.45" />
+              </div>
+              <div>
+                <label class="field-label">ぼかし強さ (px)</label>
+                <input id="ed-bgBlur" class="ui-input" type="number" min="0" max="20" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">フォント書体</label>
+            <div id="picker-fontStyle" class="visual-grid-4"></div>
           </div>
         </div>
 
-        <!-- 中央カラム：プロフィール編集フォーム -->
-        <div class="column is-5-widescreen is-7-desktop">
-          <div class="box p-4">
-            <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-              <h2 class="title is-5 mb-0" id="editor-heading">新規プロフィール作成</h2>
-              <div class="buttons mb-0">
-                <a id="btn-open-public" href="#" target="_blank" class="button is-small is-link is-light hidden">
-                  <span class="icon is-small"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                  <span>公開ページ</span>
-                </a>
-                <button id="btn-delete-profile" type="button" class="button is-small is-danger is-light hidden" onclick="deleteCurrentProfile()">
-                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
-                </button>
+        <!-- TAB 3: リンクボタン管理 -->
+        <div id="step-panel-links" class="hidden">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem;">
+            <span style="font-size: 0.78rem; color: var(--text-secondary);">URLからSNSアイコンを自動判別します</span>
+            <button type="button" class="ui-btn ui-btn-soft ui-btn-sm" onclick="addLinkRow()">
+              <i class="fa-solid fa-plus"></i> 追加
+            </button>
+          </div>
+          <div id="links-editor-list"></div>
+        </div>
+
+        <!-- TAB 4: QRコード・公開ステータス -->
+        <div id="step-panel-qr" class="hidden">
+          <div class="field-group">
+            <div id="switch-enabled" class="ui-switch-row" role="switch" aria-checked="true" onclick="toggleCustomSwitch('enabled')">
+              <div>
+                <div class="ui-switch-title">インターネットに公開する</div>
+                <div class="ui-switch-desc">オフにするとアクセス時に非公開メッセージを表示します</div>
               </div>
+              <div class="ui-switch-track"><div class="ui-switch-thumb"></div></div>
             </div>
+          </div>
 
-            <div id="editor-alert" class="notification is-size-7 hidden"></div>
-
-            <form id="profile-editor-form" onsubmit="saveProfile(event)" oninput="schedulePreviewUpdate()">
-              <div class="notification is-light p-3 mb-4">
-                <div class="columns is-vcentered is-multiline">
-                  <div class="column is-12 pb-1">
-                    <label class="label is-small">公開アドレス（重複不可・英小文字/数字/-/_）</label>
-                    <div class="field has-addons mb-1">
-                      <p class="control"><a class="button is-static is-small" id="origin-prefix">/</a></p>
-                      <p class="control is-expanded">
-                        <input id="ed-slug" class="input is-small" type="text" placeholder="my-profile" required pattern="[a-zA-Z0-9_-]{3,32}" />
-                      </p>
-                    </div>
-                  </div>
-                  <div class="column is-12 pt-1">
-                    <label class="checkbox is-size-7">
-                      <input id="ed-enabled" type="checkbox" checked /> インターネットに公開する（オフにすると非公開画面になります）
-                    </label>
-                  </div>
-                </div>
+          <div class="field-group">
+            <div id="switch-qrEnabled" class="ui-switch-row" role="switch" aria-checked="true" onclick="toggleCustomSwitch('qrEnabled')">
+              <div>
+                <div class="ui-switch-title">ページ下部にQRコードを表示</div>
+                <div class="ui-switch-desc">スマホでの読み取り・画像保存ボタンを自動生成します</div>
               </div>
+              <div class="ui-switch-track"><div class="ui-switch-thumb"></div></div>
+            </div>
+          </div>
 
-              <h3 class="subtitle is-6 has-text-weight-bold mb-2">1. 基本情報・アイコン</h3>
-              <div class="columns is-multiline">
-                <div class="column is-6">
-                  <label class="label is-small">表示名</label>
-                  <input id="ed-name" class="input is-small" type="text" placeholder="情報技術部 / Taro" required />
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">アバター画像URL</label>
-                  <input id="ed-avatarUrl" class="input is-small" type="url" placeholder="https://example.com/icon.png" />
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">アイコン形状</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-avatarShape">
-                      <option value="circle">円形</option>
-                      <option value="rounded">角丸スクエア</option>
-                      <option value="square">スクエア</option>
-                      <option value="hexagon">六角形</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">アイコン枠線エフェクト</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-avatarBorder">
-                      <option value="none">標準枠線</option>
-                      <option value="gradient">グラデーションリング</option>
-                      <option value="neon">ネオン発光</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-12">
-                  <label class="label is-small">自己紹介文</label>
-                  <textarea id="ed-description" class="textarea is-small" rows="2" placeholder="活動内容やSNSの案内など"></textarea>
-                </div>
+          <div class="field-group">
+            <div id="switch-qrShowIcon" class="ui-switch-row" role="switch" aria-checked="false" onclick="toggleCustomSwitch('qrShowIcon')">
+              <div>
+                <div class="ui-switch-title">QR中央にアバター画像を重ねる</div>
+                <div class="ui-switch-desc">アバターURLが設定されている場合に中央へ配置します</div>
               </div>
+              <div class="ui-switch-track"><div class="ui-switch-thumb"></div></div>
+            </div>
+          </div>
 
-              <hr />
-
-              <h3 class="subtitle is-6 has-text-weight-bold mb-2">2. デザイン・背景カスタマイズ</h3>
-              <div class="columns is-multiline">
-                <div class="column is-6">
-                  <label class="label is-small">カードテーマ（10種）</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-theme" onchange="onThemePresetChange()">
-                      <option value="glass">グラスモーフィズム</option>
-                      <option value="clean">クリーン・ホワイト</option>
-                      <option value="dark">ダーク・モダン</option>
-                      <option value="pop">ポップ・立体シャドウ</option>
-                      <option value="neon">サイバー・ネオン</option>
-                      <option value="neumorphism">ニューモーフィズム</option>
-                      <option value="retro">レトロターミナル</option>
-                      <option value="pastel">パステル・ソフト</option>
-                      <option value="minimal">ミニマル・下線のみ</option>
-                      <option value="gradient-border">グラデーション枠線</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">ボタン形状</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-buttonStyle">
-                      <option value="rounded">角丸</option>
-                      <option value="pill">カプセル（ピル）</option>
-                      <option value="square">四角</option>
-                      <option value="outline">アウトライン</option>
-                      <option value="double">二重線</option>
-                      <option value="chamfer">八角カット</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">レイアウト</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-layoutMode">
-                      <option value="list">1列リスト</option>
-                      <option value="grid-2">2列グリッド</option>
-                      <option value="featured-first">先頭強調</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-6">
-                  <label class="label is-small">ホバーエフェクト</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-hoverEffect">
-                      <option value="lift">浮き上がり</option>
-                      <option value="zoom">拡大</option>
-                      <option value="slide">スライド</option>
-                      <option value="shine">光沢</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="column is-4">
-                  <label class="label is-small">背景スタイル</label>
-                  <div class="select is-small is-fullwidth">
-                    <select id="ed-bgMode" onchange="toggleBgImageFields(); schedulePreviewUpdate();">
-                      <option value="gradient">グラデーション</option>
-                      <option value="color">単色</option>
-                      <option value="sunset">サンセット</option>
-                      <option value="mesh">メッシュグラデ</option>
-                      <option value="pattern-dots">ドット柄</option>
-                      <option value="pattern-grid">グリッド方眼</option>
-                      <option value="pattern-stripe">ストライプ</option>
-                      <option value="pattern-circuit">サーキット風</option>
-                      <option value="image">背景画像URL</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <label class="label is-small">メイン色 / サブ色</label>
-                  <div class="is-flex" style="gap: 6px;">
-                    <input id="ed-bgColor" type="color" value="#0ea5e9" style="height: 30px; width: 100%;" />
-                    <input id="ed-bgColor2" type="color" value="#2563eb" style="height: 30px; width: 100%;" />
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <label class="label is-small">フォント / 文字色</label>
-                  <div class="field has-addons">
-                    <div class="control is-expanded">
-                      <div class="select is-small is-fullwidth">
-                        <select id="ed-fontStyle">
-                          <option value="sans">ゴシック</option>
-                          <option value="rounded">丸ゴシック</option>
-                          <option value="serif">明朝体</option>
-                          <option value="mono">等幅コード</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="control">
-                      <div class="select is-small">
-                        <select id="ed-textColor">
-                          <option value="auto">自動</option>
-                          <option value="#ffffff">白</option>
-                          <option value="#0f172a">黒</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="bg-image-options" class="column is-12 hidden">
-                  <div class="columns">
-                    <div class="column is-6">
-                      <label class="label is-small">背景画像URL</label>
-                      <input id="ed-bgImageUrl" class="input is-small" type="url" placeholder="https://example.com/bg.jpg" />
-                    </div>
-                    <div class="column is-3">
-                      <label class="label is-small">暗さ (0〜0.9)</label>
-                      <input id="ed-bgOverlay" class="input is-small" type="number" step="0.05" min="0" max="0.9" value="0.45" />
-                    </div>
-                    <div class="column is-3">
-                      <label class="label is-small">ぼかし (px)</label>
-                      <input id="ed-bgBlur" class="input is-small" type="number" min="0" max="20" value="0" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <hr />
-
-              <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
-                <h3 class="subtitle is-6 has-text-weight-bold mb-0">3. リンクボタン一覧</h3>
-                <button type="button" class="button is-small is-info is-light" onclick="addLinkRow()">
-                  <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
-                  <span>リンク追加</span>
-                </button>
-              </div>
-              <div id="links-editor-list" class="mb-4"></div>
-
-              <hr />
-
-              <h3 class="subtitle is-6 has-text-weight-bold mb-2">4. QRコード表示設定</h3>
-              <div class="columns is-vcentered is-multiline">
-                <div class="column is-6">
-                  <label class="checkbox is-size-7">
-                    <input id="ed-qrEnabled" type="checkbox" checked /> ページ下部にQRコードを表示
-                  </label>
-                </div>
-                <div class="column is-6">
-                  <label class="checkbox is-size-7">
-                    <input id="ed-qrShowIcon" type="checkbox" /> 中央にアバター画像を重ねる
-                  </label>
-                </div>
-                <div class="column is-12">
-                  <div class="is-flex is-align-items-center" style="gap: 10px;">
-                    <span class="is-size-7">QRドット色:</span>
-                    <input id="ed-qrFgColor" type="color" value="#0f172a" />
-                    <span class="is-size-7">QR背景色:</span>
-                    <input id="ed-qrBgColor" type="color" value="#ffffff" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="mt-5">
-                <button type="submit" class="button is-info is-medium is-fullwidth">
-                  <span class="icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
-                  <span>保存して公開する</span>
-                </button>
-              </div>
-            </form>
+          <div class="form-grid-2 field-group">
+            <div>
+              <label class="field-label">QRドット色</label>
+              <button type="button" class="color-trigger-btn" onclick="openColorPicker('qrFgColor', this)">
+                <span class="color-dot-preview" id="swatch-qrFgColor" style="background: #0f172a;"></span>
+                <span id="hex-qrFgColor">#0F172A</span>
+              </button>
+            </div>
+            <div>
+              <label class="field-label">QR背景色</label>
+              <button type="button" class="color-trigger-btn" onclick="openColorPicker('qrBgColor', this)">
+                <span class="color-dot-preview" id="swatch-qrBgColor" style="background: #ffffff;"></span>
+                <span id="hex-qrBgColor">#FFFFFF</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- 右カラム：links.html 完全再現リアルタイムプレビュー -->
-        <div class="column is-4-widescreen is-5-desktop">
-          <div class="preview-sticky-wrap">
-            <div class="is-flex is-justify-content-space-between is-align-items-center mb-2 px-1">
-              <span class="has-text-weight-bold is-size-6">
-                <i class="fa-solid fa-mobile-screen-button mr-1 has-text-info"></i>ライブプレビュー
-              </span>
-              <span class="tag is-info is-light is-small">リアルタイム反映</span>
+        <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+          <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg">
+            <i class="fa-solid fa-cloud-arrow-up"></i> 変更を保存して公開する
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 右カラム：links.html 完全再現リアルタイムプレビュー -->
+    <aside id="preview-main-panel" class="preview-sticky">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem;">
+        <span style="font-weight: 800; font-size: 0.88rem; display: flex; align-items: center; gap: 0.45rem;">
+          <i class="fa-solid fa-eye" style="color: var(--accent);"></i> ライブプレビュー
+        </span>
+        <div id="preview-viewport-toggle" class="ui-segment" style="width: auto;">
+          <button type="button" id="prev-mode-mobile" class="ui-segment-item is-selected" onclick="setPreviewViewport('mobile')">
+            <i class="fa-solid fa-mobile-screen"></i> スマホ
+          </button>
+          <button type="button" id="prev-mode-wide" class="ui-segment-item" onclick="setPreviewViewport('wide')">
+            <i class="fa-solid fa-desktop"></i> ワイド
+          </button>
+        </div>
+      </div>
+
+      <div id="preview-device-shell" class="preview-device-shell">
+        <div class="preview-top-bar">
+          <i class="fa-solid fa-lock" style="color: #10b981;"></i>
+          <div class="preview-address-pill" id="preview-url-bar">link-profile.pages.dev/my-profile</div>
+          <i class="fa-solid fa-rotate-right" style="cursor: pointer;" onclick="updateLivePreview()" title="再描画"></i>
+        </div>
+
+        <div id="preview-stage" class="font-sans theme-glass hover-lift">
+          <div id="preview-closed-notice" class="hidden" style="padding: 3rem 1.25rem; text-align: center;">
+            <div style="background: rgba(255,255,255,0.92); color: #0f172a; border-radius: 16px; padding: 2rem 1.25rem;">
+              <i class="fa-solid fa-lock" style="font-size: 2rem; color: #64748b; margin-bottom: 0.75rem;"></i>
+              <p style="font-weight: 800; font-size: 1.05rem; margin: 0 0 0.35rem;">このサイトは公開されていない</p>
+              <p style="font-size: 0.78rem; color: #64748b; margin: 0;">現在非公開に設定されています。</p>
+            </div>
+          </div>
+
+          <div id="preview-main-content" class="links-container">
+            <div>
+              <div id="preview-avatar-area"></div>
+              <h1 id="preview-profile-name" class="bio-name"></h1>
+              <p id="preview-profile-desc" class="bio-description"></p>
             </div>
 
-            <div class="preview-phone-frame">
-              <div class="preview-browser-bar">
-                <span><i class="fa-solid fa-lock has-text-success"></i></span>
-                <div class="preview-url-pill" id="preview-url-bar">link-profile.pages.dev/my-profile</div>
-                <span><i class="fa-solid fa-rotate-right" style="cursor:pointer;" onclick="updateLivePreview()" title="プレビュー再描画"></i></span>
-              </div>
+            <div id="preview-links-list" class="layout-list"></div>
 
-              <!-- 実際の公開画面と同じDOM構造 -->
-              <div id="preview-stage" class="font-sans theme-glass hover-lift">
-                <!-- 非公開プレビュー表示 -->
-                <div id="preview-closed-notice" class="p-5 has-text-centered hidden" style="margin-top: 4rem;">
-                  <div class="box p-5">
-                    <span class="icon is-large has-text-grey mb-2"><i class="fa-solid fa-lock fa-2x"></i></span>
-                    <p class="title is-5 mb-2">このサイトは公開されていない</p>
-                    <p class="is-size-7 has-text-grey">現在非公開に設定されています。</p>
-                  </div>
-                </div>
-
-                <!-- 公開メインコンテンツ -->
-                <div id="preview-main-content" class="links-container">
-                  <div class="has-text-centered">
-                    <div id="preview-avatar-area"></div>
-                    <h1 id="preview-profile-name" class="title is-4 mb-2" style="color: inherit;"></h1>
-                    <p id="preview-profile-desc" class="bio-description"></p>
-                  </div>
-
-                  <div id="preview-links-list" class="layout-list"></div>
-
-                  <div id="preview-qr-wrapper" class="has-text-centered hidden">
-                    <div class="bio-qr-card">
-                      <p class="is-size-7 has-text-weight-bold mb-2">
-                        <i class="fa-solid fa-qrcode mr-1"></i>このページのQRコード
-                      </p>
-                      <div id="preview-qr-canvas" style="line-height: 0;"></div>
-                      <div class="buttons is-centered mt-2 mb-0">
-                        <button type="button" class="button is-small is-light" disabled>
-                          <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                          <span>URLコピー</span>
-                        </button>
-                        <button type="button" class="button is-small is-info is-light" disabled>
-                          <span class="icon is-small"><i class="fa-solid fa-download"></i></span>
-                          <span>QR保存</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div id="preview-qr-wrapper" style="text-align: center;" class="hidden">
+              <div class="bio-qr-card">
+                <p style="font-size: 0.74rem; font-weight: 800; margin: 0 0 0.5rem;">
+                  <i class="fa-solid fa-qrcode"></i> このページのQRコード
+                </p>
+                <div id="preview-qr-canvas" style="line-height: 0;"></div>
               </div>
             </div>
           </div>
         </div>
       </div>
+    </aside>
+  </main>
+
+  <!-- スマホ・タブレット用：編集 ⇄ プレビュー クイック切替ボタン -->
+  <button id="mobile-jump-fab" type="button" class="mobile-jump-fab" onclick="toggleMobilePreviewJump()">
+    <i id="mobile-jump-icon" class="fa-solid fa-eye"></i>
+    <span id="mobile-jump-label">プレビューを見る</span>
+  </button>
+
+  <!-- 独自HSVカラーピッカーポップオーバー -->
+  <div id="custom-color-popover" class="custom-color-popover hidden">
+    <div id="cp-sv-box" class="cp-sv-wrap">
+      <canvas id="cp-sv-canvas" width="248" height="135"></canvas>
+      <div id="cp-sv-cursor" class="cp-sv-cursor"></div>
     </div>
-  </section>
+    <div id="cp-hue-bar" class="cp-hue-wrap">
+      <div id="cp-hue-thumb" class="cp-hue-thumb"></div>
+    </div>
+    <div id="cp-swatches" class="cp-swatches-grid"></div>
+    <div style="display: flex; gap: 0.45rem; align-items: center;">
+      <input id="cp-hex-input" class="ui-input" type="text" maxlength="7" style="font-family: monospace; font-weight: 700; padding: 0.4rem 0.6rem;" oninput="onColorHexManualInput(this.value)" />
+      <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" onclick="closeColorPicker()">完了</button>
+    </div>
+  </div>
+
+  <!-- 独自削除確認モーダル -->
+  <div id="delete-confirm-modal" class="ui-modal-backdrop hidden">
+    <div class="ui-modal-box">
+      <h3 style="margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 800;">プロフィールを削除しますか？</h3>
+      <p style="margin: 0 0 1.25rem; font-size: 0.84rem; color: var(--text-secondary);">この操作は取り消せません。公開URLも無効になります。</p>
+      <div style="display: flex; justify-content: flex-end; gap: 0.55rem;">
+        <button type="button" class="ui-btn" onclick="closeDeleteModal()">キャンセル</button>
+        <button type="button" class="ui-btn ui-btn-primary" style="background: var(--danger); border-color: var(--danger);" onclick="executeDeleteProfile()">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 独自トースト通知エリア -->
+  <div id="ui-toast-container" class="ui-toast-container"></div>
 
   <script src="/js/common.js"></script>
   <script>
@@ -645,25 +1538,99 @@
     let editingProfileId = null;
     let editorLinks = [];
     let previewTimer = null;
+    let isViewingPreviewOnMobile = false;
 
-    // 管理画面全体のライト/ダークモード管理
-    function applyAppTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('app_ui_theme', theme);
-      const icon = document.getElementById('icon-app-darkmode');
-      const label = document.getElementById('label-app-darkmode');
-      if (icon && label) {
-        icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-        label.textContent = theme === 'dark' ? 'ライト' : 'ダーク';
+    const formState = {
+      enabled: true,
+      avatarShape: 'circle',
+      avatarBorder: 'none',
+      theme: 'glass',
+      buttonStyle: 'rounded',
+      layoutMode: 'list',
+      hoverEffect: 'lift',
+      bgMode: 'gradient',
+      bgColor: '#0ea5e9',
+      bgColor2: '#2563eb',
+      fontStyle: 'sans',
+      textColor: 'auto',
+      qrEnabled: true,
+      qrShowIcon: false,
+      qrFgColor: '#0f172a',
+      qrBgColor: '#ffffff',
+    };
+
+    /* ================= スマホ用クイック移動ボタン ================= */
+    function toggleMobilePreviewJump() {
+      const previewEl = document.getElementById('preview-main-panel');
+      const editorEl = document.getElementById('editor-main-panel');
+      if (!isViewingPreviewOnMobile) {
+        previewEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        editorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
 
+    window.addEventListener('scroll', () => {
+      const previewEl = document.getElementById('preview-main-panel');
+      const icon = document.getElementById('mobile-jump-icon');
+      const label = document.getElementById('mobile-jump-label');
+      if (!previewEl || !icon || !label) return;
+      const rect = previewEl.getBoundingClientRect();
+      isViewingPreviewOnMobile = rect.top < window.innerHeight * 0.45;
+      icon.className = isViewingPreviewOnMobile ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-eye';
+      label.textContent = isViewingPreviewOnMobile ? '編集に戻る' : 'プレビューを見る';
+    }, { passive: true });
+
+    /* ================= 独自トースト＆モーダル ================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('ui-toast-container');
+      const el = document.createElement('div');
+      el.className = `ui-toast is-${type}`;
+      const icon = type === 'success' ? 'fa-circle-check' : type === 'danger' ? 'fa-circle-exclamation' : 'fa-circle-info';
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function confirmDeleteProfile() {
+      if (!editingProfileId) return;
+      document.getElementById('delete-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('delete-confirm-modal').classList.add('hidden');
+    }
+
+    async function executeDeleteProfile() {
+      closeDeleteModal();
+      if (!editingProfileId) return;
+      await fetch(`/api/profiles/${editingProfileId}`, { method: 'DELETE' });
+      showToast('プロフィールを削除しました', 'success');
+      await fetchMyProfiles();
+      if (myProfiles.length > 0) {
+        loadProfileIntoEditor(myProfiles[0].id);
+      } else {
+        startNewProfile();
+      }
+    }
+
+    /* ================= ダーク・ライトモード管理 ================= */
+    function applyAppTheme(theme) {
+      document.documentElement.setAttribute('data-ui-theme', theme);
+      localStorage.setItem('app_ui_theme', theme);
+      document.getElementById('icon-app-darkmode').className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      document.getElementById('label-app-darkmode').textContent = theme === 'dark' ? 'ライト' : 'ダーク';
+    }
+
     function toggleAppDarkMode() {
-      const current = document.documentElement.getAttribute('data-theme');
+      const current = document.documentElement.getAttribute('data-ui-theme');
       applyAppTheme(current === 'dark' ? 'light' : 'dark');
     }
 
-    // 初期テーマ（保存値またはOSのダークモード設定）を適用
     (() => {
       const saved = localStorage.getItem('app_ui_theme');
       if (saved === 'dark' || saved === 'light') {
@@ -673,9 +1640,176 @@
       }
     })();
 
-    // テーマ選択時に背景色も自動で最適な配色に合わせる
-    function onThemePresetChange() {
-      const theme = document.getElementById('ed-theme').value;
+    /* ================= エディタタブ＆プレビュー幅切替 ================= */
+    function switchEditorTab(tabKey) {
+      document.querySelectorAll('.editor-nav-tab').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.stepTab === tabKey);
+      });
+      ['basic', 'design', 'links', 'qr'].forEach(k => {
+        document.getElementById(`step-panel-${k}`).classList.toggle('hidden', k !== tabKey);
+      });
+    }
+
+    function setPreviewViewport(mode) {
+      document.getElementById('prev-mode-mobile').classList.toggle('is-selected', mode === 'mobile');
+      document.getElementById('prev-mode-wide').classList.toggle('is-selected', mode === 'wide');
+      document.getElementById('preview-device-shell').classList.toggle('is-wide', mode === 'wide');
+    }
+
+    /* ================= 独自ビジュアルセレクタ描画 ================= */
+    const VISUAL_OPTIONS = {
+      avatarShape: [
+        { value: 'circle', label: '円形', css: 'border-radius: 50%;' },
+        { value: 'rounded', label: '角丸', css: 'border-radius: 10px;' },
+        { value: 'square', label: 'スクエア', css: 'border-radius: 3px;' },
+        { value: 'hexagon', label: '六角形', css: 'clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);' },
+      ],
+      avatarBorder: [
+        { value: 'none', label: '標準枠線', ring: 'border: 2px solid var(--border-strong);' },
+        { value: 'gradient', label: '虹色リング', ring: 'background: linear-gradient(45deg,#f59e0b,#ec4899,#0ea5e9); padding: 3px;' },
+        { value: 'neon', label: 'ネオン発光', ring: 'box-shadow: 0 0 12px #38bdf8; border: 2px solid #38bdf8;' },
+      ],
+      theme: [
+        { value: 'glass', label: 'グラス', swatch: 'background: linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; border:1px solid rgba(255,255,255,0.6);' },
+        { value: 'clean', label: 'クリーン', swatch: 'background:#ffffff; color:#0f172a; border:1px solid #cbd5e1;' },
+        { value: 'dark', label: 'ダーク', swatch: 'background:#0f172a; color:#f8fafc; border:1px solid #334155;' },
+        { value: 'pop', label: 'ポップ', swatch: 'background:#fff; color:#0f172a; border:2px solid #0f172a; box-shadow:3px 3px 0 #0f172a;' },
+        { value: 'neon', label: 'ネオン', swatch: 'background:#090d1a; color:#38bdf8; border:1.5px solid #38bdf8; box-shadow:0 0 8px rgba(56,189,248,0.5);' },
+        { value: 'neumorphism', label: 'ニューモ', swatch: 'background:#e2e8f0; color:#334155; box-shadow:3px 3px 6px #cbd5e1, -3px -3px 6px #ffffff;' },
+        { value: 'retro', label: 'レトロ', swatch: 'background:#0a0f0d; color:#4ade80; border:2px solid #4ade80; font-family:monospace;' },
+        { value: 'pastel', label: 'パステル', swatch: 'background:#fff1f2; color:#881337; border:1.5px solid #fda4af;' },
+        { value: 'minimal', label: 'ミニマル', swatch: 'background:transparent; color:inherit; border-bottom:2px solid currentColor; border-radius:0;' },
+        { value: 'gradient-border', label: 'グラデ枠', swatch: 'background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#0ea5e9,#ec4899) border-box; color:#0f172a; border:2px solid transparent;' },
+      ],
+      buttonStyle: [
+        { value: 'rounded', label: '角丸', css: 'border-radius: 10px; border: 2px solid var(--accent);' },
+        { value: 'pill', label: 'カプセル', css: 'border-radius: 999px; border: 2px solid var(--accent);' },
+        { value: 'square', label: '四角', css: 'border-radius: 3px; border: 2px solid var(--accent);' },
+        { value: 'outline', label: '枠線のみ', css: 'border-radius: 10px; border: 2px dashed var(--accent); background: transparent;' },
+        { value: 'double', label: '二重線', css: 'border-radius: 8px; border: 2px solid var(--accent); outline: 1.5px solid var(--accent); outline-offset: -4px;' },
+        { value: 'chamfer', label: '八角カット', css: 'clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); background: var(--accent-soft);' },
+      ],
+      layoutMode: [
+        { value: 'list', label: '1列', icon: 'fa-bars' },
+        { value: 'grid-2', label: '2列', icon: 'fa-table-cells-large' },
+        { value: 'featured-first', label: '先頭強調', icon: 'fa-star' },
+      ],
+      hoverEffect: [
+        { value: 'lift', label: '浮き' },
+        { value: 'zoom', label: '拡大' },
+        { value: 'slide', label: '移動' },
+        { value: 'shine', label: '光沢' },
+      ],
+      bgMode: [
+        { value: 'gradient', label: 'グラデ', bg: 'background: linear-gradient(135deg, #0ea5e9, #2563eb);' },
+        { value: 'color', label: '単色', bg: 'background: #0ea5e9;' },
+        { value: 'sunset', label: 'サンセット', bg: 'background: linear-gradient(155deg, #f97316, #ec4899, #4f46e5);' },
+        { value: 'mesh', label: 'メッシュ', bg: 'background: radial-gradient(at 20% 20%, #38bdf8, transparent 60%), radial-gradient(at 80% 80%, #ec4899, #1e293b);' },
+        { value: 'pattern-dots', label: 'ドット', bg: 'background-color:#0f172a; background-image:radial-gradient(#38bdf8 1.5px, transparent 1.5px); background-size:10px 10px;' },
+        { value: 'pattern-grid', label: '方眼', bg: 'background-color:#0f172a; background-image:linear-gradient(to right,#38bdf844 1px,transparent 1px),linear-gradient(to bottom,#38bdf844 1px,transparent 1px); background-size:10px 10px;' },
+        { value: 'pattern-stripe', label: 'ストライプ', bg: 'background:repeating-linear-gradient(-45deg,#0ea5e9,#0ea5e9 6px,#2563eb 6px,#2563eb 12px);' },
+        { value: 'pattern-circuit', label: 'サーキット', bg: 'background-color:#090d1a; background-image:radial-gradient(#38bdf888 2px,transparent 2px); background-size:12px 12px;' },
+        { value: 'image', label: '画像URL', bg: 'background:#334155; color:#fff;', icon: 'fa-image' },
+      ],
+      textColor: [
+        { value: 'auto', label: '自動' },
+        { value: '#ffffff', label: '白' },
+        { value: '#0f172a', label: '黒' },
+      ],
+      fontStyle: [
+        { value: 'sans', label: 'ゴシック', font: 'sans-serif' },
+        { value: 'rounded', label: '丸ゴシック', font: '"M PLUS Rounded 1c", sans-serif' },
+        { value: 'serif', label: '明朝体', font: '"Shippori Mincho", serif' },
+        { value: 'mono', label: '等幅', font: '"JetBrains Mono", monospace' },
+      ],
+    };
+
+    function renderAllCustomPickers() {
+      document.getElementById('picker-avatarShape').innerHTML = VISUAL_OPTIONS.avatarShape.map(o => `
+        <button type="button" class="visual-tile ${formState.avatarShape === o.value ? 'is-selected' : ''}" onclick="setFormOption('avatarShape', '${o.value}')">
+          <div style="width: 30px; height: 30px; background: var(--accent); ${o.css}"></div>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-avatarBorder').innerHTML = VISUAL_OPTIONS.avatarBorder.map(o => `
+        <button type="button" class="visual-tile ${formState.avatarBorder === o.value ? 'is-selected' : ''}" onclick="setFormOption('avatarBorder', '${o.value}')">
+          <div style="width: 32px; height: 32px; border-radius: 50%; display:flex; align-items:center; justify-content:center; ${o.ring}">
+            <div style="width:100%; height:100%; border-radius:50%; background: var(--bg-surface);"></div>
+          </div>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-theme').innerHTML = VISUAL_OPTIONS.theme.map(o => `
+        <button type="button" class="visual-tile ${formState.theme === o.value ? 'is-selected' : ''}" onclick="selectThemePreset('${o.value}')">
+          <div class="theme-swatch-box" style="${o.swatch}">Link</div>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-buttonStyle').innerHTML = VISUAL_OPTIONS.buttonStyle.map(o => `
+        <button type="button" class="visual-tile ${formState.buttonStyle === o.value ? 'is-selected' : ''}" onclick="setFormOption('buttonStyle', '${o.value}')">
+          <div style="width: 82%; height: 24px; ${o.css}"></div>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-layoutMode').innerHTML = VISUAL_OPTIONS.layoutMode.map(o => `
+        <button type="button" class="ui-segment-item ${formState.layoutMode === o.value ? 'is-selected' : ''}" onclick="setFormOption('layoutMode', '${o.value}')">
+          <i class="fa-solid ${o.icon}"></i><span>${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-hoverEffect').innerHTML = VISUAL_OPTIONS.hoverEffect.map(o => `
+        <button type="button" class="ui-segment-item ${formState.hoverEffect === o.value ? 'is-selected' : ''}" onclick="setFormOption('hoverEffect', '${o.value}')">${o.label}</button>
+      `).join('');
+
+      document.getElementById('picker-bgMode').innerHTML = VISUAL_OPTIONS.bgMode.map(o => `
+        <button type="button" class="visual-tile ${formState.bgMode === o.value ? 'is-selected' : ''}" onclick="setFormOption('bgMode', '${o.value}')">
+          <div class="bg-swatch-box" style="${o.bg}">${o.icon ? `<i class="fa-solid ${o.icon}"></i>` : ''}</div>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('picker-textColor').innerHTML = VISUAL_OPTIONS.textColor.map(o => `
+        <button type="button" class="ui-segment-item ${formState.textColor === o.value ? 'is-selected' : ''}" onclick="setFormOption('textColor', '${o.value}')">${o.label}</button>
+      `).join('');
+
+      document.getElementById('picker-fontStyle').innerHTML = VISUAL_OPTIONS.fontStyle.map(o => `
+        <button type="button" class="visual-tile ${formState.fontStyle === o.value ? 'is-selected' : ''}" onclick="setFormOption('fontStyle', '${o.value}')">
+          <span style="font-family: ${o.font}; font-size: 1.05rem; font-weight: 800;">Aa あ</span>
+          <span class="visual-tile-label">${o.label}</span>
+        </button>
+      `).join('');
+
+      ['bgColor', 'bgColor2', 'qrFgColor', 'qrBgColor'].forEach(key => {
+        document.getElementById(`swatch-${key}`).style.background = formState[key];
+        document.getElementById(`hex-${key}`).textContent = formState[key].toUpperCase();
+      });
+
+      ['enabled', 'qrEnabled', 'qrShowIcon'].forEach(key => {
+        const el = document.getElementById(`switch-${key}`);
+        if (el) el.setAttribute('aria-checked', formState[key] ? 'true' : 'false');
+      });
+
+      document.getElementById('bg-image-options').classList.toggle('hidden', formState.bgMode !== 'image');
+    }
+
+    function setFormOption(key, value) {
+      formState[key] = value;
+      renderAllCustomPickers();
+      schedulePreviewUpdate();
+    }
+
+    function toggleCustomSwitch(key) {
+      formState[key] = !formState[key];
+      renderAllCustomPickers();
+      schedulePreviewUpdate();
+    }
+
+    function selectThemePreset(theme) {
+      formState.theme = theme;
       const presets = {
         dark: { c1: '#0f172a', c2: '#1e293b', text: '#ffffff' },
         neon: { c1: '#090d1a', c2: '#1e1b4b', text: '#ffffff' },
@@ -684,18 +1818,165 @@
         clean: { c1: '#f1f5f9', c2: '#e2e8f0', text: '#0f172a' },
         glass: { c1: '#0ea5e9', c2: '#2563eb', text: 'auto' },
       };
-      if (presets[theme] && document.getElementById('ed-bgMode').value !== 'image') {
-        document.getElementById('ed-bgColor').value = presets[theme].c1;
-        document.getElementById('ed-bgColor2').value = presets[theme].c2;
-        document.getElementById('ed-textColor').value = presets[theme].text;
+      if (presets[theme] && formState.bgMode !== 'image') {
+        formState.bgColor = presets[theme].c1;
+        formState.bgColor2 = presets[theme].c2;
+        formState.textColor = presets[theme].text;
       }
+      renderAllCustomPickers();
       schedulePreviewUpdate();
     }
 
+    /* ================= 独自HSVカラーピッカー ================= */
+    const CP_SWATCHES = [
+      '#0ea5e9', '#2563eb', '#6366f1', '#8b5cf6', '#ec4899',
+      '#f43f5e', '#f97316', '#f59e0b', '#10b981', '#14b8a6',
+      '#0f172a', '#1e293b', '#334155', '#64748b', '#94a3b8',
+      '#cbd5e1', '#e2e8f0', '#f1f5f9', '#fff1f2', '#ffffff',
+    ];
+    let activeColorKey = null;
+    let cpH = 200, cpS = 0.85, cpV = 0.92;
+
+    function hexToHsv(hex) {
+      const clean = (hex || '#0ea5e9').replace('#', '');
+      if (clean.length !== 6) return { h: 200, s: 0.85, v: 0.92 };
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (max === g) h = ((b - r) / d + 2) * 60;
+        else h = ((r - g) / d + 4) * 60;
+      }
+      return { h, s: max === 0 ? 0 : d / max, v: max };
+    }
+
+    function hsvToHex(h, s, v) {
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (h < 60) [r1, g1, b1] = [c, x, 0];
+      else if (h < 120) [r1, g1, b1] = [x, c, 0];
+      else if (h < 180) [r1, g1, b1] = [0, c, x];
+      else if (h < 240) [r1, g1, b1] = [0, x, c];
+      else if (h < 300) [r1, g1, b1] = [x, 0, c];
+      else [r1, g1, b1] = [c, 0, x];
+      const toHex = n => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+      return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+    }
+
+    function drawColorPickerCanvas() {
+      const canvas = document.getElementById('cp-sv-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = `hsl(${cpH}, 100%, 50%)`;
+      ctx.fillRect(0, 0, w, h);
+
+      const whiteGrad = ctx.createLinearGradient(0, 0, w, 0);
+      whiteGrad.addColorStop(0, '#ffffff');
+      whiteGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = whiteGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      const blackGrad = ctx.createLinearGradient(0, 0, 0, h);
+      blackGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      blackGrad.addColorStop(1, '#000000');
+      ctx.fillStyle = blackGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      const cursor = document.getElementById('cp-sv-cursor');
+      cursor.style.left = `${cpS * 100}%`;
+      cursor.style.top = `${(1 - cpV) * 100}%`;
+      document.getElementById('cp-hue-thumb').style.left = `${(cpH / 360) * 100}%`;
+    }
+
+    function applyPickedColor(hex) {
+      if (!activeColorKey) return;
+      formState[activeColorKey] = hex;
+      document.getElementById('cp-hex-input').value = hex.toUpperCase();
+      renderAllCustomPickers();
+      schedulePreviewUpdate();
+    }
+
+    function openColorPicker(key, triggerEl) {
+      activeColorKey = key;
+      const pop = document.getElementById('custom-color-popover');
+      const rect = triggerEl.getBoundingClientRect();
+      const popWidth = Math.min(276, window.innerWidth - 24);
+      const top = Math.min(window.innerHeight - 320, Math.max(12, rect.bottom + 8));
+      const left = Math.min(window.innerWidth - popWidth - 12, Math.max(12, rect.left));
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+      pop.classList.remove('hidden');
+
+      const hsv = hexToHsv(formState[key]);
+      cpH = hsv.h; cpS = hsv.s; cpV = hsv.v;
+      document.getElementById('cp-hex-input').value = formState[key].toUpperCase();
+      drawColorPickerCanvas();
+    }
+
+    function closeColorPicker() {
+      document.getElementById('custom-color-popover').classList.add('hidden');
+      activeColorKey = null;
+    }
+
+    function onColorHexManualInput(val) {
+      const clean = val.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+        const hsv = hexToHsv(clean);
+        cpH = hsv.h; cpS = hsv.s; cpV = hsv.v;
+        drawColorPickerCanvas();
+        applyPickedColor(clean.toLowerCase());
+      }
+    }
+
+    (() => {
+      document.getElementById('cp-swatches').innerHTML = CP_SWATCHES.map(c => `
+        <button type="button" class="cp-swatch-dot" style="background:${c};" onclick="onColorHexManualInput('${c}')"></button>
+      `).join('');
+
+      const svBox = document.getElementById('cp-sv-box');
+      const hueBar = document.getElementById('cp-hue-bar');
+      let dragging = null;
+
+      const updateSv = e => {
+        const r = svBox.getBoundingClientRect();
+        cpS = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        cpV = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height));
+        drawColorPickerCanvas();
+        applyPickedColor(hsvToHex(cpH, cpS, cpV));
+      };
+
+      const updateHue = e => {
+        const r = hueBar.getBoundingClientRect();
+        cpH = Math.min(359.9, Math.max(0, ((e.clientX - r.left) / r.width) * 360));
+        drawColorPickerCanvas();
+        applyPickedColor(hsvToHex(cpH, cpS, cpV));
+      };
+
+      svBox.addEventListener('pointerdown', e => { dragging = 'sv'; updateSv(e); });
+      hueBar.addEventListener('pointerdown', e => { dragging = 'hue'; updateHue(e); });
+      window.addEventListener('pointermove', e => {
+        if (dragging === 'sv') updateSv(e);
+        else if (dragging === 'hue') updateHue(e);
+      });
+      window.addEventListener('pointerup', () => { dragging = null; });
+      document.addEventListener('pointerdown', e => {
+        const pop = document.getElementById('custom-color-popover');
+        if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.color-trigger-btn')) {
+          closeColorPicker();
+        }
+      });
+    })();
+
+    /* ================= 認証処理 ================= */
     function switchAuthTab(mode) {
       authMode = mode;
-      document.getElementById('tab-login').classList.toggle('is-active', mode === 'login');
-      document.getElementById('tab-register').classList.toggle('is-active', mode === 'register');
+      document.getElementById('tab-login').classList.toggle('is-selected', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('is-selected', mode === 'register');
       document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'ログイン' : 'アカウントを作成して始める';
       document.getElementById('auth-error').classList.add('hidden');
     }
@@ -714,14 +1995,9 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password }),
         });
-
         const text = await res.text();
         let data = {};
-        try {
-          data = JSON.parse(text);
-        } catch (_) {
-          data = { error: `サーバーエラー (${res.status}): functionsがデプロイされていない可能性があります` };
-        }
+        try { data = JSON.parse(text); } catch (_) { data = { error: `サーバーエラー (${res.status})` }; }
 
         if (!res.ok) {
           errBox.textContent = data.error || '認証に失敗しました';
@@ -740,45 +2016,51 @@
       location.reload();
     }
 
-    function toggleBgImageFields() {
-      const isImg = document.getElementById('ed-bgMode').value === 'image';
-      document.getElementById('bg-image-options').classList.toggle('hidden', !isImg);
-    }
-
+    /* ================= リンク編集管理 ================= */
     function renderLinksEditor() {
+      document.getElementById('tab-links-count').textContent = editorLinks.length;
       const container = document.getElementById('links-editor-list');
       if (editorLinks.length === 0) {
-        container.innerHTML = '<p class="is-size-7 has-text-grey">リンクがありません。「リンク追加」から登録してください。</p>';
+        container.innerHTML = '<div style="text-align:center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.82rem;">リンクがありません。「追加」ボタンから登録してください。</div>';
         return;
       }
 
-      container.innerHTML = editorLinks.map((item, idx) => `
-        <div class="link-row-card">
-          <div class="columns is-multiline is-mobile">
-            <div class="column is-6">
-              <label class="label is-small">タイトル</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.title)}" oninput="editorLinks[${idx}].title = this.value; schedulePreviewUpdate();" placeholder="公式X (Twitter)" required />
+      container.innerHTML = editorLinks.map((item, idx) => {
+        const meta = detectSnsIcon(item.title, item.url);
+        return `
+          <div class="link-editor-item">
+            <div class="link-editor-top">
+              <span class="link-detected-badge">
+                <span style="color: ${escapeHtml(meta.color)};">${renderSiteIconHtml(meta, 'fa-sm')}</span>
+                <span>#${idx + 1} ${escapeHtml(meta.label || 'リンク')}</span>
+              </span>
+              <div style="display: flex; gap: 0.3rem;">
+                <button type="button" class="ui-btn ui-btn-sm" onclick="moveLinkRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+                <button type="button" class="ui-btn ui-btn-sm" onclick="moveLinkRow(${idx}, 1)" ${idx === editorLinks.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+                <button type="button" class="ui-btn ui-btn-danger-soft ui-btn-sm" onclick="removeLinkRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              </div>
             </div>
-            <div class="column is-6">
-              <label class="label is-small">URL</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.url)}" oninput="editorLinks[${idx}].url = this.value; schedulePreviewUpdate();" placeholder="https://x.com/..." required />
-            </div>
-            <div class="column is-5">
-              <label class="label is-small">サブタイトル（任意）</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.subtitle || '')}" oninput="editorLinks[${idx}].subtitle = this.value; schedulePreviewUpdate();" placeholder="最新情報はこちら" />
-            </div>
-            <div class="column is-3">
-              <label class="label is-small">バッジ（任意）</label>
-              <input class="input is-small" type="text" value="${escapeHtml(item.badge_text || '')}" oninput="editorLinks[${idx}].badge_text = this.value; schedulePreviewUpdate();" placeholder="NEW" />
-            </div>
-            <div class="column is-4 is-flex is-align-items-flex-end is-justify-content-flex-end" style="gap: 4px;">
-              <button type="button" class="button is-small is-light" onclick="moveLinkRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
-              <button type="button" class="button is-small is-light" onclick="moveLinkRow(${idx}, 1)" ${idx === editorLinks.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
-              <button type="button" class="button is-small is-danger is-light" onclick="removeLinkRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+            <div class="link-grid-fields">
+              <div>
+                <label class="field-label">タイトル</label>
+                <input class="ui-input" type="text" value="${escapeHtml(item.title)}" oninput="editorLinks[${idx}].title = this.value; schedulePreviewUpdate();" placeholder="公式X (Twitter)" required />
+              </div>
+              <div>
+                <label class="field-label">URL</label>
+                <input class="ui-input" type="text" value="${escapeHtml(item.url)}" oninput="editorLinks[${idx}].url = this.value; schedulePreviewUpdate();" placeholder="https://x.com/..." required />
+              </div>
+              <div>
+                <label class="field-label">サブタイトル（任意）</label>
+                <input class="ui-input" type="text" value="${escapeHtml(item.subtitle || '')}" oninput="editorLinks[${idx}].subtitle = this.value; schedulePreviewUpdate();" placeholder="最新情報はこちら" />
+              </div>
+              <div>
+                <label class="field-label">バッジ（任意）</label>
+                <input class="ui-input" type="text" value="${escapeHtml(item.badge_text || '')}" oninput="editorLinks[${idx}].badge_text = this.value; schedulePreviewUpdate();" placeholder="NEW" />
+              </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function addLinkRow() {
@@ -801,7 +2083,7 @@
       schedulePreviewUpdate();
     }
 
-    // ================= ライブプレビュー描画（links.html 完全再現） =================
+    /* ================= ライブプレビュー描画 ================= */
     function getHexLuminance(hex) {
       const clean = (hex || '#0ea5e9').replace('#', '');
       if (clean.length !== 6) return 0.3;
@@ -820,29 +2102,29 @@
     function collectFormData() {
       return {
         slug: document.getElementById('ed-slug').value.trim().toLowerCase() || 'my-profile',
-        enabled: document.getElementById('ed-enabled').checked,
+        enabled: formState.enabled,
         profile: {
           name: document.getElementById('ed-name').value.trim(),
           avatarUrl: document.getElementById('ed-avatarUrl').value.trim(),
-          avatarShape: document.getElementById('ed-avatarShape').value,
-          avatarBorder: document.getElementById('ed-avatarBorder').value,
+          avatarShape: formState.avatarShape,
+          avatarBorder: formState.avatarBorder,
           description: document.getElementById('ed-description').value,
-          theme: document.getElementById('ed-theme').value,
-          buttonStyle: document.getElementById('ed-buttonStyle').value,
-          layoutMode: document.getElementById('ed-layoutMode').value,
-          hoverEffect: document.getElementById('ed-hoverEffect').value,
-          bgMode: document.getElementById('ed-bgMode').value,
-          bgColor: document.getElementById('ed-bgColor').value,
-          bgColor2: document.getElementById('ed-bgColor2').value,
-          fontStyle: document.getElementById('ed-fontStyle').value,
-          textColor: document.getElementById('ed-textColor').value,
+          theme: formState.theme,
+          buttonStyle: formState.buttonStyle,
+          layoutMode: formState.layoutMode,
+          hoverEffect: formState.hoverEffect,
+          bgMode: formState.bgMode,
+          bgColor: formState.bgColor,
+          bgColor2: formState.bgColor2,
+          fontStyle: formState.fontStyle,
+          textColor: formState.textColor,
           bgImageUrl: document.getElementById('ed-bgImageUrl').value.trim(),
           bgOverlay: document.getElementById('ed-bgOverlay').value,
           bgBlur: document.getElementById('ed-bgBlur').value,
-          qrEnabled: document.getElementById('ed-qrEnabled').checked,
-          qrShowIcon: document.getElementById('ed-qrShowIcon').checked,
-          qrFgColor: document.getElementById('ed-qrFgColor').value,
-          qrBgColor: document.getElementById('ed-qrBgColor').value,
+          qrEnabled: formState.qrEnabled,
+          qrShowIcon: formState.qrShowIcon,
+          qrFgColor: formState.qrFgColor,
+          qrBgColor: formState.qrBgColor,
         },
         links: editorLinks.filter(l => l.title || l.url),
       };
@@ -850,7 +2132,7 @@
 
     function schedulePreviewUpdate() {
       clearTimeout(previewTimer);
-      previewTimer = setTimeout(updateLivePreview, 80);
+      previewTimer = setTimeout(updateLivePreview, 70);
     }
 
     function updateLivePreview() {
@@ -864,10 +2146,8 @@
       const publicUrl = `${location.origin}/${data.slug}`;
       document.getElementById('preview-url-bar').textContent = `${location.host}/${data.slug}`;
 
-      // クラス設定（フォント・テーマ・ホバー）
       stage.className = `font-${p.fontStyle || 'sans'} theme-${p.theme || 'glass'} hover-${p.hoverEffect || 'lift'}`;
 
-      // 背景適用
       const c1 = p.bgColor || '#0ea5e9';
       const c2 = p.bgColor2 || '#2563eb';
       stage.style.background = '';
@@ -914,7 +2194,6 @@
         stage.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
       }
 
-      // 文字色
       const isDarkTheme = ['dark', 'neon', 'retro'].includes(p.theme);
       if (p.textColor && p.textColor !== 'auto') {
         stage.style.color = p.textColor;
@@ -924,7 +2203,6 @@
         stage.style.color = isColorDark(p.bgColor, p.bgColor2) ? '#ffffff' : '#0f172a';
       }
 
-      // 非公開チェック
       if (!data.enabled) {
         closedNotice.classList.remove('hidden');
         mainContent.classList.add('hidden');
@@ -933,7 +2211,6 @@
       closedNotice.classList.add('hidden');
       mainContent.classList.remove('hidden');
 
-      // アバター描画
       const avatarArea = document.getElementById('preview-avatar-area');
       const shapeClass = `avatar-${p.avatarShape || 'circle'}`;
       const ringClass = p.avatarBorder && p.avatarBorder !== 'none' ? `ring-${p.avatarBorder}` : '';
@@ -942,7 +2219,6 @@
         : `<div class="bio-avatar-placeholder"><i class="fa-solid fa-user fa-2x"></i></div>`;
       avatarArea.innerHTML = `<div class="bio-avatar-wrap ${shapeClass} ${ringClass}">${innerAvatar}</div>`;
 
-      // 名前・自己紹介
       document.getElementById('preview-profile-name').textContent = p.name || '表示名未入力';
       const descEl = document.getElementById('preview-profile-desc');
       if (p.description) {
@@ -952,7 +2228,6 @@
         descEl.classList.add('hidden');
       }
 
-      // リンク一覧
       const listEl = document.getElementById('preview-links-list');
       listEl.className = `layout-${p.layoutMode || 'list'}`;
 
@@ -967,7 +2242,7 @@
       const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';
 
       if (links.length === 0) {
-        listEl.innerHTML = '<p class="has-text-centered is-size-7" style="opacity: 0.8;">登録されているリンクはまだありません。</p>';
+        listEl.innerHTML = '<p style="text-align:center; font-size:0.78rem; opacity:0.8;">登録されているリンクはまだありません。</p>';
       } else {
         listEl.innerHTML = links.map(item => {
           const safeUrl = ensureAbsoluteUrl(item.url);
@@ -983,15 +2258,14 @@
                 <span>${escapeHtml(item.title || 'リンク名')}${badgeHtml}</span>
                 ${subtitleHtml}
               </span>
-              <span class="bio-link-arrow" style="width: 28px; text-align: right; opacity: 0.65;">
-                <i class="fa-solid fa-arrow-up-right-from-square is-size-7"></i>
+              <span class="bio-link-arrow" style="width: 26px; text-align: right; opacity: 0.65;">
+                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.74rem;"></i>
               </span>
             </a>
           `;
         }).join('');
       }
 
-      // QRコードプレビュー
       const qrWrapper = document.getElementById('preview-qr-wrapper');
       const qrCanvas = document.getElementById('preview-qr-canvas');
       qrCanvas.innerHTML = '';
@@ -999,8 +2273,8 @@
       if (p.qrEnabled && typeof QRCodeStyling !== 'undefined') {
         qrWrapper.classList.remove('hidden');
         const qrInstance = new QRCodeStyling({
-          width: 150,
-          height: 150,
+          width: 148,
+          height: 148,
           type: 'canvas',
           data: publicUrl,
           image: p.qrShowIcon && p.avatarUrl ? p.avatarUrl : undefined,
@@ -1015,28 +2289,27 @@
       }
     }
 
+    /* ================= プロフィール一覧・CRUD ================= */
     function renderProfileSidebar() {
       const container = document.getElementById('profiles-list-container');
       const quotaText = `${myProfiles.length} / ${maxProfiles} 作成済み`;
       document.getElementById('nav-quota-badge').textContent = quotaText;
       document.getElementById('quota-description').textContent = `現在のアカウント作成枠: ${quotaText}`;
-
-      const newBtn = document.getElementById('btn-new-profile');
-      newBtn.disabled = myProfiles.length >= maxProfiles;
+      document.getElementById('btn-new-profile').disabled = myProfiles.length >= maxProfiles;
 
       if (myProfiles.length === 0) {
-        container.innerHTML = '<p class="is-size-7 has-text-grey">まだプロフィールが作成されていません。</p>';
+        container.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">まだプロフィールがありません。</p>';
         return;
       }
 
       container.innerHTML = myProfiles.map(item => `
-        <div class="box p-3 mb-2 profile-card ${editingProfileId === item.id ? 'is-active' : ''}" onclick="loadProfileIntoEditor(${item.id})">
-          <div class="is-flex is-justify-content-space-between is-align-items-center">
+        <div class="profile-item-card ${editingProfileId === item.id ? 'is-active' : ''}" onclick="loadProfileIntoEditor(${item.id})">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
             <div style="min-width:0;">
-              <p class="has-text-weight-bold is-size-6" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.profile.name || item.slug)}</p>
-              <p class="is-size-7 has-text-info">/${escapeHtml(item.slug)}</p>
+              <div style="font-weight:800; font-size:0.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.profile.name || item.slug)}</div>
+              <div style="font-size:0.74rem; color:var(--accent); font-family:monospace;">/${escapeHtml(item.slug)}</div>
             </div>
-            <span class="tag is-small ${item.enabled ? 'is-success is-light' : 'is-warning is-light'}">
+            <span class="ui-pill-tag ${item.enabled ? 'is-success' : 'is-warning'}">
               ${item.enabled ? '公開中' : '非公開'}
             </span>
           </div>
@@ -1049,34 +2322,36 @@
       document.getElementById('editor-heading').textContent = '新規プロフィール作成';
       document.getElementById('btn-open-public').classList.add('hidden');
       document.getElementById('btn-delete-profile').classList.add('hidden');
-      document.getElementById('editor-alert').classList.add('hidden');
 
       document.getElementById('ed-slug').value = '';
-      document.getElementById('ed-enabled').checked = true;
       document.getElementById('ed-name').value = currentUser ? currentUser.username : '';
       document.getElementById('ed-avatarUrl').value = '';
-      document.getElementById('ed-avatarShape').value = 'circle';
-      document.getElementById('ed-avatarBorder').value = 'none';
       document.getElementById('ed-description').value = '';
-      document.getElementById('ed-theme').value = 'glass';
-      document.getElementById('ed-buttonStyle').value = 'rounded';
-      document.getElementById('ed-layoutMode').value = 'list';
-      document.getElementById('ed-hoverEffect').value = 'lift';
-      document.getElementById('ed-bgMode').value = 'gradient';
-      document.getElementById('ed-bgColor').value = '#0ea5e9';
-      document.getElementById('ed-bgColor2').value = '#2563eb';
-      document.getElementById('ed-fontStyle').value = 'sans';
-      document.getElementById('ed-textColor').value = 'auto';
       document.getElementById('ed-bgImageUrl').value = '';
       document.getElementById('ed-bgOverlay').value = '0.45';
       document.getElementById('ed-bgBlur').value = '0';
-      document.getElementById('ed-qrEnabled').checked = true;
-      document.getElementById('ed-qrShowIcon').checked = false;
-      document.getElementById('ed-qrFgColor').value = '#0f172a';
-      document.getElementById('ed-qrBgColor').value = '#ffffff';
 
-      toggleBgImageFields();
+      Object.assign(formState, {
+        enabled: true,
+        avatarShape: 'circle',
+        avatarBorder: 'none',
+        theme: 'glass',
+        buttonStyle: 'rounded',
+        layoutMode: 'list',
+        hoverEffect: 'lift',
+        bgMode: 'gradient',
+        bgColor: '#0ea5e9',
+        bgColor2: '#2563eb',
+        fontStyle: 'sans',
+        textColor: 'auto',
+        qrEnabled: true,
+        qrShowIcon: false,
+        qrFgColor: '#0f172a',
+        qrBgColor: '#ffffff',
+      });
+
       editorLinks = [{ title: 'Webサイト', url: 'https://example.com', subtitle: '', badge_text: '', icon_mode: 'auto', icon_url: '' }];
+      renderAllCustomPickers();
       renderLinksEditor();
       renderProfileSidebar();
       updateLivePreview();
@@ -1094,34 +2369,36 @@
       openBtn.href = `/${encodeURIComponent(target.slug)}`;
       openBtn.classList.remove('hidden');
       document.getElementById('btn-delete-profile').classList.remove('hidden');
-      document.getElementById('editor-alert').classList.add('hidden');
 
       document.getElementById('ed-slug').value = target.slug;
-      document.getElementById('ed-enabled').checked = target.enabled;
       document.getElementById('ed-name').value = p.name || '';
       document.getElementById('ed-avatarUrl').value = p.avatarUrl || '';
-      document.getElementById('ed-avatarShape').value = p.avatarShape || 'circle';
-      document.getElementById('ed-avatarBorder').value = p.avatarBorder || 'none';
       document.getElementById('ed-description').value = p.description || '';
-      document.getElementById('ed-theme').value = p.theme || 'glass';
-      document.getElementById('ed-buttonStyle').value = p.buttonStyle || 'rounded';
-      document.getElementById('ed-layoutMode').value = p.layoutMode || 'list';
-      document.getElementById('ed-hoverEffect').value = p.hoverEffect || 'lift';
-      document.getElementById('ed-bgMode').value = p.bgMode || 'gradient';
-      document.getElementById('ed-bgColor').value = p.bgColor || '#0ea5e9';
-      document.getElementById('ed-bgColor2').value = p.bgColor2 || '#2563eb';
-      document.getElementById('ed-fontStyle').value = p.fontStyle || 'sans';
-      document.getElementById('ed-textColor').value = p.textColor || 'auto';
       document.getElementById('ed-bgImageUrl').value = p.bgImageUrl || '';
       document.getElementById('ed-bgOverlay').value = p.bgOverlay ?? '0.45';
       document.getElementById('ed-bgBlur').value = p.bgBlur || '0';
-      document.getElementById('ed-qrEnabled').checked = Boolean(p.qrEnabled);
-      document.getElementById('ed-qrShowIcon').checked = Boolean(p.qrShowIcon);
-      document.getElementById('ed-qrFgColor').value = p.qrFgColor || '#0f172a';
-      document.getElementById('ed-qrBgColor').value = p.qrBgColor || '#ffffff';
 
-      toggleBgImageFields();
+      Object.assign(formState, {
+        enabled: Boolean(target.enabled),
+        avatarShape: p.avatarShape || 'circle',
+        avatarBorder: p.avatarBorder || 'none',
+        theme: p.theme || 'glass',
+        buttonStyle: p.buttonStyle || 'rounded',
+        layoutMode: p.layoutMode || 'list',
+        hoverEffect: p.hoverEffect || 'lift',
+        bgMode: p.bgMode || 'gradient',
+        bgColor: p.bgColor || '#0ea5e9',
+        bgColor2: p.bgColor2 || '#2563eb',
+        fontStyle: p.fontStyle || 'sans',
+        textColor: p.textColor || 'auto',
+        qrEnabled: Boolean(p.qrEnabled),
+        qrShowIcon: Boolean(p.qrShowIcon),
+        qrFgColor: p.qrFgColor || '#0f172a',
+        qrBgColor: p.qrBgColor || '#ffffff',
+      });
+
       editorLinks = JSON.parse(JSON.stringify(target.links || []));
+      renderAllCustomPickers();
       renderLinksEditor();
       renderProfileSidebar();
       updateLivePreview();
@@ -1129,12 +2406,16 @@
 
     async function saveProfile(e) {
       e.preventDefault();
-      const alertBox = document.getElementById('editor-alert');
-      alertBox.classList.add('hidden');
-
       const raw = collectFormData();
+      const slugVal = document.getElementById('ed-slug').value.trim().toLowerCase();
+      if (!slugVal) {
+        switchEditorTab('basic');
+        showToast('公開アドレスを入力してください', 'danger');
+        return;
+      }
+
       const payload = {
-        slug: document.getElementById('ed-slug').value.trim().toLowerCase(),
+        slug: slugVal,
         enabled: raw.enabled,
         profile: raw.profile,
         links: editorLinks.filter(l => l.title && l.url),
@@ -1151,30 +2432,14 @@
       const data = await res.json();
 
       if (!res.ok) {
-        alertBox.className = 'notification is-danger is-light is-size-7';
-        alertBox.textContent = data.error || '保存に失敗しました';
-        alertBox.classList.remove('hidden');
+        showToast(data.error || '保存に失敗しました', 'danger');
         return;
       }
 
       const savedId = editingProfileId || data.id;
       await fetchMyProfiles();
       loadProfileIntoEditor(savedId);
-
-      alertBox.className = 'notification is-success is-light is-size-7';
-      alertBox.innerHTML = `保存しました！公開URL: <a href="/${escapeHtml(data.slug)}" target="_blank">${location.origin}/${escapeHtml(data.slug)}</a>`;
-      alertBox.classList.remove('hidden');
-    }
-
-    async function deleteCurrentProfile() {
-      if (!editingProfileId || !confirm('本当にこのプロフィールページを削除しますか？')) return;
-      await fetch(`/api/profiles/${editingProfileId}`, { method: 'DELETE' });
-      await fetchMyProfiles();
-      if (myProfiles.length > 0) {
-        loadProfileIntoEditor(myProfiles[0].id);
-      } else {
-        startNewProfile();
-      }
+      showToast(`保存しました！ (/${data.slug})`, 'success');
     }
 
     async function fetchMyProfiles() {
@@ -1200,6 +2465,7 @@
         document.getElementById('auth-section').classList.remove('hidden');
         document.getElementById('dashboard-section').classList.add('hidden');
         document.getElementById('nav-user-area').classList.add('hidden');
+        document.getElementById('mobile-jump-fab').classList.add('hidden');
         return;
       }
 
@@ -1209,6 +2475,7 @@
       document.getElementById('auth-section').classList.add('hidden');
       document.getElementById('dashboard-section').classList.remove('hidden');
       document.getElementById('nav-user-area').classList.remove('hidden');
+      document.getElementById('mobile-jump-fab').classList.remove('hidden');
 
       await fetchMyProfiles();
       if (myProfiles.length > 0) {
