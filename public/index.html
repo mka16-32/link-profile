@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Profile Builder | リンクプロフィール作成・公開ツール</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body { background: #f1f5f9; min-height: 100vh; }
+    .hidden { display: none !important; }
+    .profile-card { cursor: pointer; transition: all 0.15s ease; border: 2px solid transparent; }
+    .profile-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .profile-card.is-active { border-color: #0ea5e9; background: #f0f9ff; }
+    .link-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar is-white has-shadow" role="navigation">
+    <div class="container">
+      <div class="navbar-brand">
+        <a class="navbar-item has-text-weight-bold is-size-5" href="/">
+          <span class="icon has-text-info mr-1"><i class="fa-solid fa-link"></i></span>
+          Link Profile Builder
+        </a>
+      </div>
+      <div class="navbar-end">
+        <div id="nav-user-area" class="navbar-item hidden">
+          <span class="tag is-info is-light mr-3" id="nav-quota-badge">0 / 3 作成済み</span>
+          <span class="mr-3 has-text-weight-semibold"><i class="fa-solid fa-user mr-1"></i><span id="nav-username"></span></span>
+          <button class="button is-small is-light" onclick="logout()">ログアウト</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 認証画面（未ログイン時） -->
+  <section id="auth-section" class="section">
+    <div class="container" style="max-width: 440px;">
+      <div class="box p-5">
+        <div class="tabs is-centered is-boxed">
+          <ul>
+            <li id="tab-login" class="is-active"><a onclick="switchAuthTab('login')">ログイン</a></li>
+            <li id="tab-register"><a onclick="switchAuthTab('register')">新規アカウント作成</a></li>
+          </ul>
+        </div>
+
+        <div id="auth-error" class="notification is-danger is-light is-size-7 hidden"></div>
+
+        <form id="auth-form" onsubmit="submitAuth(event)">
+          <div class="field">
+            <label class="label is-small">ユーザー名（半角英数字・3〜24文字）</label>
+            <div class="control has-icons-left">
+              <input id="auth-username" class="input" type="text" placeholder="taro_dev" required minlength="3" maxlength="24" />
+              <span class="icon is-small is-left"><i class="fa-solid fa-user"></i></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label is-small">パスワード（6文字以上）</label>
+            <div class="control has-icons-left">
+              <input id="auth-password" class="input" type="password" placeholder="••••••" required minlength="6" />
+              <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
+            </div>
+          </div>
+
+          <button id="auth-submit-btn" type="submit" class="button is-info is-fullwidth mt-4">ログイン</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ダッシュボード＆プロフィール作成エディタ（ログイン後） -->
+  <section id="dashboard-section" class="section pt-5 hidden">
+    <div class="container">
+      <div class="columns">
+        <!-- 左カラム：プロフィール一覧 -->
+        <div class="column is-4">
+          <div class="box">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
+              <h2 class="title is-5 mb-0">作成済みページ</h2>
+              <button id="btn-new-profile" class="button is-small is-info" onclick="startNewProfile()">
+                <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
+                <span>新規作成</span>
+              </button>
+            </div>
+            <p class="is-size-7 has-text-grey mb-3" id="quota-description"></p>
+            <div id="profiles-list-container"></div>
+          </div>
+        </div>
+
+        <!-- 右カラム：プロフィール編集フォーム -->
+        <div class="column is-8">
+          <div class="box">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-4">
+              <h2 class="title is-5 mb-0" id="editor-heading">新規プロフィール作成</h2>
+              <div class="buttons mb-0">
+                <a id="btn-open-public" href="#" target="_blank" class="button is-small is-link is-light hidden">
+                  <span class="icon is-small"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                  <span>公開ページを開く</span>
+                </a>
+                <button id="btn-delete-profile" type="button" class="button is-small is-danger is-light hidden" onclick="deleteCurrentProfile()">
+                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+                  <span>削除</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="editor-alert" class="notification is-size-7 hidden"></div>
+
+            <form id="profile-editor-form" onsubmit="saveProfile(event)">
+              <div class="notification is-light p-4 mb-4">
+                <div class="columns is-vcentered">
+                  <div class="column is-8">
+                    <label class="label is-small">公開アドレス（重複不可・英小文字/数字/-/_）</label>
+                    <div class="field has-addons mb-1">
+                      <p class="control"><a class="button is-static is-small" id="origin-prefix">/u/</a></p>
+                      <p class="control is-expanded">
+                        <input id="ed-slug" class="input is-small" type="text" placeholder="my-profile" required pattern="[a-zA-Z0-9_-]{3,32}" />
+                      </p>
+                    </div>
+                  </div>
+                  <div class="column is-4">
+                    <label class="label is-small">公開ステータス</label>
+                    <label class="checkbox is-size-7">
+                      <input id="ed-enabled" type="checkbox" checked /> インターネットに公開する
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="subtitle is-6 has-text-weight-bold mb-2">1. 基本情報・アイコン</h3>
+              <div class="columns is-multiline">
+                <div class="column is-6">
+                  <label class="label is-small">表示名</label>
+                  <input id="ed-name" class="input is-small" type="text" placeholder="情報技術部 / Taro" required />
+                </div>
+                <div class="column is-6">
+                  <label class="label is-small">アバター画像URL（空欄時はデフォルトアイコン）</label>
+                  <input id="ed-avatarUrl" class="input is-small" type="url" placeholder="https://example.com/icon.png" />
+                </div>
+                <div class="column is-6">
+                  <label class="label is-small">アイコン形状</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-avatarShape">
+                      <option value="circle">円形</option>
+                      <option value="rounded">角丸スクエア</option>
+                      <option value="square">スクエア</option>
+                      <option value="hexagon">六角形</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <label class="label is-small">アイコン枠線エフェクト</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-avatarBorder">
+                      <option value="none">標準枠線</option>
+                      <option value="gradient">グラデーションリング</option>
+                      <option value="neon">ネオン発光</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-12">
+                  <label class="label is-small">自己紹介文</label>
+                  <textarea id="ed-description" class="textarea is-small" rows="2" placeholder="活動内容やSNSの案内など"></textarea>
+                </div>
+              </div>
+
+              <hr />
+
+              <h3 class="subtitle is-6 has-text-weight-bold mb-2">2. デザイン・背景カスタマイズ</h3>
+              <div class="columns is-multiline">
+                <div class="column is-4">
+                  <label class="label is-small">カードテーマ（10種）</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-theme">
+                      <option value="glass">グラスモーフィズム</option>
+                      <option value="clean">クリーン・ホワイト</option>
+                      <option value="dark">ダーク・モダン</option>
+                      <option value="pop">ポップ・立体シャドウ</option>
+                      <option value="neon">サイバー・ネオン</option>
+                      <option value="neumorphism">ニューモーフィズム</option>
+                      <option value="retro">レトロターミナル</option>
+                      <option value="pastel">パステル・ソフト</option>
+                      <option value="minimal">ミニマル・下線のみ</option>
+                      <option value="gradient-border">グラデーション枠線</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="label is-small">ボタン形状</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-buttonStyle">
+                      <option value="rounded">角丸</option>
+                      <option value="pill">カプセル（ピル）</option>
+                      <option value="square">四角</option>
+                      <option value="outline">アウトライン</option>
+                      <option value="double">二重線</option>
+                      <option value="chamfer">八角カット</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="label is-small">レイアウト・ホバー</label>
+                  <div class="field has-addons">
+                    <div class="control is-expanded">
+                      <div class="select is-small is-fullwidth">
+                        <select id="ed-layoutMode">
+                          <option value="list">1列リスト</option>
+                          <option value="grid-2">2列グリッド</option>
+                          <option value="featured-first">先頭強調</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="control">
+                      <div class="select is-small">
+                        <select id="ed-hoverEffect">
+                          <option value="lift">浮き上がり</option>
+                          <option value="zoom">拡大</option>
+                          <option value="slide">スライド</option>
+                          <option value="shine">光沢</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="column is-4">
+                  <label class="label is-small">背景スタイル</label>
+                  <div class="select is-small is-fullwidth">
+                    <select id="ed-bgMode" onchange="toggleBgImageFields()">
+                      <option value="gradient">グラデーション</option>
+                      <option value="color">単色</option>
+                      <option value="sunset">サンセット</option>
+                      <option value="mesh">メッシュグラデ</option>
+                      <option value="pattern-dots">ドット柄</option>
+                      <option value="pattern-grid">グリッド方眼</option>
+                      <option value="pattern-stripe">ストライプ</option>
+                      <option value="pattern-circuit">サーキット風</option>
+                      <option value="image">背景画像URL</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="label is-small">メイン色 / サブ色</label>
+                  <div class="is-flex" style="gap: 8px;">
+                    <input id="ed-bgColor" type="color" value="#0ea5e9" style="height: 30px; width: 100%;" />
+                    <input id="ed-bgColor2" type="color" value="#2563eb" style="height: 30px; width: 100%;" />
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="label is-small">フォント / 文字色</label>
+                  <div class="field has-addons">
+                    <div class="control is-expanded">
+                      <div class="select is-small is-fullwidth">
+                        <select id="ed-fontStyle">
+                          <option value="sans">ゴシック</option>
+                          <option value="rounded">丸ゴシック</option>
+                          <option value="serif">明朝体</option>
+                          <option value="mono">等幅コード風</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="control">
+                      <div class="select is-small">
+                        <select id="ed-textColor">
+                          <option value="auto">自動</option>
+                          <option value="#ffffff">白文字</option>
+                          <option value="#0f172a">黒文字</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="bg-image-options" class="column is-12 hidden">
+                  <div class="columns">
+                    <div class="column is-6">
+                      <label class="label is-small">背景画像URL</label>
+                      <input id="ed-bgImageUrl" class="input is-small" type="url" placeholder="https://example.com/bg.jpg" />
+                    </div>
+                    <div class="column is-3">
+                      <label class="label is-small">暗さオーバーレイ (0〜0.9)</label>
+                      <input id="ed-bgOverlay" class="input is-small" type="number" step="0.05" min="0" max="0.9" value="0.45" />
+                    </div>
+                    <div class="column is-3">
+                      <label class="label is-small">ぼかし (px)</label>
+                      <input id="ed-bgBlur" class="input is-small" type="number" min="0" max="20" value="0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr />
+
+              <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
+                <h3 class="subtitle is-6 has-text-weight-bold mb-0">3. リンクボタン一覧</h3>
+                <button type="button" class="button is-small is-info is-light" onclick="addLinkRow()">
+                  <span class="icon is-small"><i class="fa-solid fa-plus"></i></span>
+                  <span>リンクを追加</span>
+                </button>
+              </div>
+              <div id="links-editor-list" class="mb-4"></div>
+
+              <hr />
+
+              <h3 class="subtitle is-6 has-text-weight-bold mb-2">4. QRコード表示設定</h3>
+              <div class="columns is-vcentered">
+                <div class="column is-4">
+                  <label class="checkbox is-size-7">
+                    <input id="ed-qrEnabled" type="checkbox" checked /> ページ下部にQRコードを表示
+                  </label>
+                </div>
+                <div class="column is-4">
+                  <label class="checkbox is-size-7">
+                    <input id="ed-qrShowIcon" type="checkbox" /> 中央にアバター画像を重ねる
+                  </label>
+                </div>
+                <div class="column is-4">
+                  <div class="is-flex is-align-items-center" style="gap: 8px;">
+                    <span class="is-size-7">QR色:</span>
+                    <input id="ed-qrFgColor" type="color" value="#0f172a" />
+                    <span class="is-size-7">背景:</span>
+                    <input id="ed-qrBgColor" type="color" value="#ffffff" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5">
+                <button type="submit" class="button is-info is-medium is-fullwidth">
+                  <span class="icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                  <span>保存して公開する</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/common.js"></script>
+  <script>
+    let authMode = 'login';
+    let currentUser = null;
+    let maxProfiles = 3;
+    let myProfiles = [];
+    let editingProfileId = null;
+    let editorLinks = [];
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('is-active', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('is-active', mode === 'register');
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'ログイン' : 'アカウントを作成して始める';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value;
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      errBox.classList.add('hidden');
+
+      const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errBox.textContent = data.error || '認証に失敗しました';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      await initApp();
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function toggleBgImageFields() {
+      const isImg = document.getElementById('ed-bgMode').value === 'image';
+      document.getElementById('bg-image-options').classList.toggle('hidden', !isImg);
+    }
+
+    function renderLinksEditor() {
+      const container = document.getElementById('links-editor-list');
+      if (editorLinks.length === 0) {
+        container.innerHTML = '<p class="is-size-7 has-text-grey">リンクがありません。「リンクを追加」から登録してください。</p>';
+        return;
+      }
+
+      container.innerHTML = editorLinks.map((item, idx) => `
+        <div class="link-row-card">
+          <div class="columns is-multiline is-mobile">
+            <div class="column is-6">
+              <label class="label is-small">タイトル</label>
+              <input class="input is-small" type="text" value="${escapeHtml(item.title)}" onchange="editorLinks[${idx}].title = this.value" placeholder="公式X (Twitter)" required />
+            </div>
+            <div class="column is-6">
+              <label class="label is-small">URL</label>
+              <input class="input is-small" type="text" value="${escapeHtml(item.url)}" onchange="editorLinks[${idx}].url = this.value" placeholder="https://x.com/..." required />
+            </div>
+            <div class="column is-5">
+              <label class="label is-small">サブタイトル（任意）</label>
+              <input class="input is-small" type="text" value="${escapeHtml(item.subtitle || '')}" onchange="editorLinks[${idx}].subtitle = this.value" placeholder="最新情報はこちら" />
+            </div>
+            <div class="column is-3">
+              <label class="label is-small">バッジ（任意）</label>
+              <input class="input is-small" type="text" value="${escapeHtml(item.badge_text || '')}" onchange="editorLinks[${idx}].badge_text = this.value" placeholder="NEW" />
+            </div>
+            <div class="column is-4 is-flex is-align-items-flex-end is-justify-content-flex-end" style="gap: 4px;">
+              <button type="button" class="button is-small is-light" onclick="moveLinkRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="button is-small is-light" onclick="moveLinkRow(${idx}, 1)" ${idx === editorLinks.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="button is-small is-danger is-light" onclick="removeLinkRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addLinkRow() {
+      editorLinks.push({ title: '', url: '', subtitle: '', badge_text: '', icon_mode: 'auto', icon_url: '' });
+      renderLinksEditor();
+    }
+
+    function moveLinkRow(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= editorLinks.length) return;
+      [editorLinks[idx], editorLinks[target]] = [editorLinks[target], editorLinks[idx]];
+      renderLinksEditor();
+    }
+
+    function removeLinkRow(idx) {
+      editorLinks.splice(idx, 1);
+      renderLinksEditor();
+    }
+
+    function renderProfileSidebar() {
+      const container = document.getElementById('profiles-list-container');
+      const quotaText = `${myProfiles.length} / ${maxProfiles} 作成済み`;
+      document.getElementById('nav-quota-badge').textContent = quotaText;
+      document.getElementById('quota-description').textContent = `現在のアカウント作成枠: ${quotaText}`;
+
+      const newBtn = document.getElementById('btn-new-profile');
+      newBtn.disabled = myProfiles.length >= maxProfiles;
+
+      if (myProfiles.length === 0) {
+        container.innerHTML = '<p class="is-size-7 has-text-grey">まだプロフィールが作成されていません。</p>';
+        return;
+      }
+
+      container.innerHTML = myProfiles.map(item => `
+        <div class="box p-3 mb-2 profile-card ${editingProfileId === item.id ? 'is-active' : ''}" onclick="loadProfileIntoEditor(${item.id})">
+          <div class="is-flex is-justify-content-space-between is-align-items-center">
+            <div>
+              <p class="has-text-weight-bold is-size-6">${escapeHtml(item.profile.name || item.slug)}</p>
+              <p class="is-size-7 has-text-info">/u/${escapeHtml(item.slug)}</p>
+            </div>
+            <span class="tag is-small ${item.enabled ? 'is-success is-light' : 'is-warning is-light'}">
+              ${item.enabled ? '公開中' : '非公開'}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startNewProfile() {
+      editingProfileId = null;
+      document.getElementById('editor-heading').textContent = '新規プロフィール作成';
+      document.getElementById('btn-open-public').classList.add('hidden');
+      document.getElementById('btn-delete-profile').classList.add('hidden');
+      document.getElementById('editor-alert').classList.add('hidden');
+
+      document.getElementById('ed-slug').value = '';
+      document.getElementById('ed-enabled').checked = true;
+      document.getElementById('ed-name').value = currentUser ? currentUser.username : '';
+      document.getElementById('ed-avatarUrl').value = '';
+      document.getElementById('ed-avatarShape').value = 'circle';
+      document.getElementById('ed-avatarBorder').value = 'none';
+      document.getElementById('ed-description').value = '';
+      document.getElementById('ed-theme').value = 'glass';
+      document.getElementById('ed-buttonStyle').value = 'rounded';
+      document.getElementById('ed-layoutMode').value = 'list';
+      document.getElementById('ed-hoverEffect').value = 'lift';
+      document.getElementById('ed-bgMode').value = 'gradient';
+      document.getElementById('ed-bgColor').value = '#0ea5e9';
+      document.getElementById('ed-bgColor2').value = '#2563eb';
+      document.getElementById('ed-fontStyle').value = 'sans';
+      document.getElementById('ed-textColor').value = 'auto';
+      document.getElementById('ed-bgImageUrl').value = '';
+      document.getElementById('ed-bgOverlay').value = '0.45';
+      document.getElementById('ed-bgBlur').value = '0';
+      document.getElementById('ed-qrEnabled').checked = true;
+      document.getElementById('ed-qrShowIcon').checked = false;
+      document.getElementById('ed-qrFgColor').value = '#0f172a';
+      document.getElementById('ed-qrBgColor').value = '#ffffff';
+
+      toggleBgImageFields();
+      editorLinks = [{ title: 'Webサイト', url: 'https://example.com', subtitle: '', badge_text: '', icon_mode: 'auto', icon_url: '' }];
+      renderLinksEditor();
+      renderProfileSidebar();
+    }
+
+    function loadProfileIntoEditor(id) {
+      const target = myProfiles.find(p => p.id === id);
+      if (!target) return;
+
+      editingProfileId = target.id;
+      const p = target.profile || {};
+
+      document.getElementById('editor-heading').textContent = `編集中: /u/${target.slug}`;
+      const openBtn = document.getElementById('btn-open-public');
+      openBtn.href = `/u/${encodeURIComponent(target.slug)}`;
+      openBtn.classList.remove('hidden');
+      document.getElementById('btn-delete-profile').classList.remove('hidden');
+      document.getElementById('editor-alert').classList.add('hidden');
+
+      document.getElementById('ed-slug').value = target.slug;
+      document.getElementById('ed-enabled').checked = target.enabled;
+      document.getElementById('ed-name').value = p.name || '';
+      document.getElementById('ed-avatarUrl').value = p.avatarUrl || '';
+      document.getElementById('ed-avatarShape').value = p.avatarShape || 'circle';
+      document.getElementById('ed-avatarBorder').value = p.avatarBorder || 'none';
+      document.getElementById('ed-description').value = p.description || '';
+      document.getElementById('ed-theme').value = p.theme || 'glass';
+      document.getElementById('ed-buttonStyle').value = p.buttonStyle || 'rounded';
+      document.getElementById('ed-layoutMode').value = p.layoutMode || 'list';
+      document.getElementById('ed-hoverEffect').value = p.hoverEffect || 'lift';
+      document.getElementById('ed-bgMode').value = p.bgMode || 'gradient';
+      document.getElementById('ed-bgColor').value = p.bgColor || '#0ea5e9';
+      document.getElementById('ed-bgColor2').value = p.bgColor2 || '#2563eb';
+      document.getElementById('ed-fontStyle').value = p.fontStyle || 'sans';
+      document.getElementById('ed-textColor').value = p.textColor || 'auto';
+      document.getElementById('ed-bgImageUrl').value = p.bgImageUrl || '';
+      document.getElementById('ed-bgOverlay').value = p.bgOverlay ?? '0.45';
+      document.getElementById('ed-bgBlur').value = p.bgBlur || '0';
+      document.getElementById('ed-qrEnabled').checked = Boolean(p.qrEnabled);
+      document.getElementById('ed-qrShowIcon').checked = Boolean(p.qrShowIcon);
+      document.getElementById('ed-qrFgColor').value = p.qrFgColor || '#0f172a';
+      document.getElementById('ed-qrBgColor').value = p.qrBgColor || '#ffffff';
+
+      toggleBgImageFields();
+      editorLinks = JSON.parse(JSON.stringify(target.links || []));
+      renderLinksEditor();
+      renderProfileSidebar();
+    }
+
+    async function saveProfile(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById('editor-alert');
+      alertBox.classList.add('hidden');
+
+      const payload = {
+        slug: document.getElementById('ed-slug').value.trim().toLowerCase(),
+        enabled: document.getElementById('ed-enabled').checked,
+        profile: {
+          name: document.getElementById('ed-name').value.trim(),
+          avatarUrl: document.getElementById('ed-avatarUrl').value.trim(),
+          avatarShape: document.getElementById('ed-avatarShape').value,
+          avatarBorder: document.getElementById('ed-avatarBorder').value,
+          description: document.getElementById('ed-description').value,
+          theme: document.getElementById('ed-theme').value,
+          buttonStyle: document.getElementById('ed-buttonStyle').value,
+          layoutMode: document.getElementById('ed-layoutMode').value,
+          hoverEffect: document.getElementById('ed-hoverEffect').value,
+          bgMode: document.getElementById('ed-bgMode').value,
+          bgColor: document.getElementById('ed-bgColor').value,
+          bgColor2: document.getElementById('ed-bgColor2').value,
+          fontStyle: document.getElementById('ed-fontStyle').value,
+          textColor: document.getElementById('ed-textColor').value,
+          bgImageUrl: document.getElementById('ed-bgImageUrl').value.trim(),
+          bgOverlay: document.getElementById('ed-bgOverlay').value,
+          bgBlur: document.getElementById('ed-bgBlur').value,
+          qrEnabled: document.getElementById('ed-qrEnabled').checked,
+          qrShowIcon: document.getElementById('ed-qrShowIcon').checked,
+          qrFgColor: document.getElementById('ed-qrFgColor').value,
+          qrBgColor: document.getElementById('ed-qrBgColor').value,
+        },
+        links: editorLinks.filter(l => l.title && l.url),
+      };
+
+      const url = editingProfileId ? `/api/profiles/${editingProfileId}` : '/api/profiles';
+      const method = editingProfileId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        alertBox.className = 'notification is-danger is-light is-size-7';
+        alertBox.textContent = data.error || '保存に失敗しました';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+
+      const savedId = editingProfileId || data.id;
+      await fetchMyProfiles();
+      loadProfileIntoEditor(savedId);
+
+      alertBox.className = 'notification is-success is-light is-size-7';
+      alertBox.innerHTML = `保存しました！公開URL: <a href="/u/${escapeHtml(data.slug)}" target="_blank">${location.origin}/u/${escapeHtml(data.slug)}</a>`;
+      alertBox.classList.remove('hidden');
+    }
+
+    async function deleteCurrentProfile() {
+      if (!editingProfileId || !confirm('本当にこのプロフィールページを削除しますか？')) return;
+      await fetch(`/api/profiles/${editingProfileId}`, { method: 'DELETE' });
+      await fetchMyProfiles();
+      if (myProfiles.length > 0) {
+        loadProfileIntoEditor(myProfiles[0].id);
+      } else {
+        startNewProfile();
+      }
+    }
+
+    async function fetchMyProfiles() {
+      const res = await fetch('/api/profiles');
+      if (!res.ok) return;
+      const data = await res.json();
+      myProfiles = data.profiles || [];
+      maxProfiles = data.maxProfiles || 3;
+      renderProfileSidebar();
+    }
+
+    async function initApp() {
+      document.getElementById('origin-prefix').textContent = `${location.origin}/u/`;
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+
+      if (!data.authenticated) {
+        document.getElementById('auth-section').classList.remove('hidden');
+        document.getElementById('dashboard-section').classList.add('hidden');
+        document.getElementById('nav-user-area').classList.add('hidden');
+        return;
+      }
+
+      currentUser = data.user;
+      maxProfiles = data.maxProfiles || 3;
+      document.getElementById('nav-username').textContent = currentUser.username;
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      document.getElementById('nav-user-area').classList.remove('hidden');
+
+      await fetchMyProfiles();
+      if (myProfiles.length > 0) {
+        loadProfileIntoEditor(myProfiles[0].id);
+      } else {
+        startNewProfile();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
