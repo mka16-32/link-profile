@@ -364,19 +364,31 @@
       errBox.classList.add('hidden');
 
       const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json();
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
 
-      if (!res.ok) {
-        errBox.textContent = data.error || '認証に失敗しました';
+        const text = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          data = { error: `サーバーエラー (${res.status}): ${text.slice(0, 150)}` };
+        }
+
+        if (!res.ok) {
+          errBox.textContent = data.error || '認証に失敗しました';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        await initApp();
+      } catch (err) {
+        errBox.textContent = `通信エラーが発生しました: ${err.message}`;
         errBox.classList.remove('hidden');
-        return;
       }
-      await initApp();
     }
 
     async function logout() {

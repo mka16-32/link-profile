@@ -1,7 +1,16 @@
-import { jsonResponse, generateSalt, hashPassword } from '../../_utils.js';
+import {
+  jsonResponse,
+  ensureTables,
+  formatServerError,
+  generateSalt,
+  hashPassword
+} from '../../_utils.js';
 
 export async function onRequestPost({ request, env }) {
   try {
+    // D1接続確認＆テーブル未作成なら自動生成
+    await ensureTables(env);
+
     const body = await request.json();
     const username = String(body.username || '').trim();
     const password = String(body.password || '');
@@ -27,7 +36,14 @@ export async function onRequestPost({ request, env }) {
       'INSERT INTO users (username, password_hash, salt) VALUES (?, ?, ?)'
     ).bind(username, passwordHash, salt).run();
 
-    const userId = result.meta.last_row_id;
+    let userId = result?.meta?.last_row_id;
+    if (!userId) {
+      const inserted = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
+        .bind(username)
+        .first();
+      userId = inserted?.id;
+    }
+
     const token = generateSalt() + generateSalt();
     const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 14;
 
@@ -38,9 +54,10 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse(
       { ok: true, user: { id: userId, username } },
       201,
-      { 'Set-Cookie': `session_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}` }
+      { 'Set-Cookie': `session_token=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}` }
     );
   } catch (e) {
-    return jsonResponse({ error: '登録処理中にエラーが発生しました' }, 500);
+    console.error('Register error:', e);
+    return jsonResponse({ error: formatServerError(e, '登録処理中にエラーが発生しました') }, 500);
   }
 }
