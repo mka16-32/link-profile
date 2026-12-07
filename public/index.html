@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Montserrat:wght@600;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Shippori+Mincho:wght@600;800&family=Yomogi&family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <style>
     /* ================= 独自デザインシステム（PC・スマホ両対応） ================= */
@@ -922,8 +922,16 @@
 
     #preview-stage.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif; }
     #preview-stage.font-rounded { font-family: "M PLUS Rounded 1c", sans-serif; }
+    #preview-stage.font-maru-pop { font-family: "Zen Maru Gothic", sans-serif; }
     #preview-stage.font-serif { font-family: "Shippori Mincho", serif; }
     #preview-stage.font-mono { font-family: "JetBrains Mono", "Hiragino Kaku Gothic ProN", monospace; }
+    #preview-stage.font-kaku-bold { font-family: "Dela Gothic One", sans-serif; letter-spacing: 0.02em; }
+    #preview-stage.font-handwriting { font-family: "Yomogi", cursive, sans-serif; }
+    #preview-stage.font-brush { font-family: "Yuji Syuku", serif; }
+    #preview-stage.font-pixel { font-family: "DotGothic16", monospace; }
+    #preview-stage.font-cute-pop { font-family: "Hachi Maru Pop", cursive, sans-serif; }
+    #preview-stage.font-modern-en { font-family: "Montserrat", "Hiragino Kaku Gothic ProN", sans-serif; }
+    #preview-stage.font-elegant-en { font-family: "Playfair Display", "Shippori Mincho", serif; }
 
     #preview-stage .links-container {
       position: relative;
@@ -1032,6 +1040,12 @@
     #preview-stage .bio-btn-square { border-radius: 4px; }
     #preview-stage .bio-btn-double { border-radius: 10px; outline: 2px solid currentColor; outline-offset: -5px; }
     #preview-stage .bio-btn-chamfer { border-radius: 0; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+    #preview-stage .bio-btn-leaf { border-radius: 26px 4px 26px 4px; }
+    #preview-stage .bio-btn-parallelogram { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding-left: 1.45rem; padding-right: 1.45rem; }
+    #preview-stage .bio-btn-ribbon { border-radius: 6px 0 0 6px; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); padding-right: 1.65rem; }
+    #preview-stage .bio-btn-ticket { border-radius: 6px; -webkit-mask-image: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px), radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px); -webkit-mask-composite: destination-in; mask-image: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px), radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px); mask-composite: intersect; }
+    #preview-stage .bio-btn-dashed { border-radius: 12px; border: 2px dashed currentColor !important; }
+    #preview-stage .bio-btn-hard-shadow { border-radius: 10px; box-shadow: 0 5px 0 rgba(15, 23, 42, 0.35) !important; }
 
     /* プレビュー内テーマ10種 */
     #preview-stage.theme-glass .bio-link-item { background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.42); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); color: inherit; }
@@ -1685,9 +1699,15 @@
         { value: 'rounded', label: '角丸', css: 'border-radius: 10px; border: 2px solid var(--accent);' },
         { value: 'pill', label: 'カプセル', css: 'border-radius: 999px; border: 2px solid var(--accent);' },
         { value: 'square', label: '四角', css: 'border-radius: 3px; border: 2px solid var(--accent);' },
-        { value: 'outline', label: '枠線のみ', css: 'border-radius: 10px; border: 2px dashed var(--accent); background: transparent;' },
+        { value: 'outline', label: '枠線のみ', css: 'border-radius: 10px; border: 2px solid var(--accent); background: transparent;' },
         { value: 'double', label: '二重線', css: 'border-radius: 8px; border: 2px solid var(--accent); outline: 1.5px solid var(--accent); outline-offset: -4px;' },
         { value: 'chamfer', label: '八角カット', css: 'clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); background: var(--accent-soft);' },
+        { value: 'leaf', label: 'リーフ型', css: 'border-radius: 16px 3px 16px 3px; border: 2px solid var(--accent);' },
+        { value: 'parallelogram', label: '斜めカット', css: 'clip-path: polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%); background: var(--accent-soft);' },
+        { value: 'ribbon', label: 'リボン矢印', css: 'clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%); background: var(--accent-soft);' },
+        { value: 'ticket', label: 'チケット風', css: 'border-radius: 4px; border-left: 3px dotted var(--accent); border-right: 3px dotted var(--accent); background: var(--accent-soft);' },
+        { value: 'dashed', label: 'ステッチ破線', css: 'border-radius: 10px; border: 2px dashed var(--accent);' },
+        { value: 'hard-shadow', label: '立体ブロック', css: 'border-radius: 8px; border: 2px solid var(--accent); box-shadow: 0 3px 0 var(--accent);' },
       ],
       layoutMode: [
         { value: 'list', label: '1列', icon: 'fa-bars' },
@@ -1705,9 +1725,15 @@
         { value: 'color', label: '単色', bg: 'background: #0ea5e9;' },
         { value: 'sunset', label: 'サンセット', bg: 'background: linear-gradient(155deg, #f97316, #ec4899, #4f46e5);' },
         { value: 'mesh', label: 'メッシュ', bg: 'background: radial-gradient(at 20% 20%, #38bdf8, transparent 60%), radial-gradient(at 80% 80%, #ec4899, #1e293b);' },
+        { value: 'aurora', label: 'オーロラ', bg: 'background: radial-gradient(at 15% 15%, #34d399, transparent 55%), radial-gradient(at 85% 30%, #818cf8, transparent 55%), #0f172a;' },
+        { value: 'radial-glow', label: 'スポット光', bg: 'background: radial-gradient(circle at 50% 30%, #38bdf8, #1e3a8a);' },
+        { value: 'diagonal-split', label: 'バイカラー', bg: 'background: linear-gradient(125deg, #0ea5e9 50%, #1e293b 50.5%);' },
         { value: 'pattern-dots', label: 'ドット', bg: 'background-color:#0f172a; background-image:radial-gradient(#38bdf8 1.5px, transparent 1.5px); background-size:10px 10px;' },
+        { value: 'pattern-polka', label: 'ビッグ水玉', bg: 'background-color:#1e293b; background-image:radial-gradient(#38bdf888 3px, transparent 3.5px); background-size:14px 14px;' },
         { value: 'pattern-grid', label: '方眼', bg: 'background-color:#0f172a; background-image:linear-gradient(to right,#38bdf844 1px,transparent 1px),linear-gradient(to bottom,#38bdf844 1px,transparent 1px); background-size:10px 10px;' },
+        { value: 'pattern-checker', label: '市松模様', bg: 'background-color:#1e293b; background-image:repeating-conic-gradient(#38bdf844 0% 25%, transparent 0% 50%); background-size:12px 12px;' },
         { value: 'pattern-stripe', label: 'ストライプ', bg: 'background:repeating-linear-gradient(-45deg,#0ea5e9,#0ea5e9 6px,#2563eb 6px,#2563eb 12px);' },
+        { value: 'pattern-zigzag', label: 'ジグザグ', bg: 'background:linear-gradient(135deg,#38bdf855 25%,transparent 25%) -6px 0,linear-gradient(225deg,#38bdf855 25%,transparent 25%) -6px 0,#0f172a; background-size:12px 12px;' },
         { value: 'pattern-circuit', label: 'サーキット', bg: 'background-color:#090d1a; background-image:radial-gradient(#38bdf888 2px,transparent 2px); background-size:12px 12px;' },
         { value: 'image', label: '画像URL', bg: 'background:#334155; color:#fff;', icon: 'fa-image' },
       ],
@@ -1719,8 +1745,16 @@
       fontStyle: [
         { value: 'sans', label: 'ゴシック', font: 'sans-serif' },
         { value: 'rounded', label: '丸ゴシック', font: '"M PLUS Rounded 1c", sans-serif' },
+        { value: 'maru-pop', label: 'ゆる丸', font: '"Zen Maru Gothic", sans-serif' },
         { value: 'serif', label: '明朝体', font: '"Shippori Mincho", serif' },
-        { value: 'mono', label: '等幅', font: '"JetBrains Mono", monospace' },
+        { value: 'kaku-bold', label: '極太インパクト', font: '"Dela Gothic One", sans-serif' },
+        { value: 'handwriting', label: '手書き風', font: '"Yomogi", cursive' },
+        { value: 'brush', label: '筆文字・和風', font: '"Yuji Syuku", serif' },
+        { value: 'pixel', label: 'ドット絵', font: '"DotGothic16", monospace' },
+        { value: 'cute-pop', label: 'クラフト文字', font: '"Hachi Maru Pop", cursive' },
+        { value: 'mono', label: '等幅コード', font: '"JetBrains Mono", monospace' },
+        { value: 'modern-en', label: '欧文モダン', font: '"Montserrat", sans-serif' },
+        { value: 'elegant-en', label: '欧文エレガント', font: '"Playfair Display", serif' },
       ],
     };
 
@@ -2181,6 +2215,36 @@
       } else if (p.bgMode === 'pattern-stripe') {
         stage.style.backgroundColor = c1;
         stage.style.backgroundImage = `repeating-linear-gradient(-45deg, transparent, transparent 12px, ${c2}55 12px, ${c2}55 24px)`;
+      } else if (p.bgMode === 'aurora') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `
+          radial-gradient(ellipse at 10% 10%, ${c2}cc 0%, transparent 55%),
+          radial-gradient(ellipse at 90% 30%, #34d399aa 0%, transparent 50%),
+          radial-gradient(ellipse at 30% 90%, #818cf8cc 0%, transparent 55%)
+        `;
+      } else if (p.bgMode === 'radial-glow') {
+        stage.style.background = `radial-gradient(circle at 50% 25%, ${c1} 0%, ${c2} 100%)`;
+      } else if (p.bgMode === 'diagonal-split') {
+        stage.style.background = `linear-gradient(125deg, ${c1} 0%, ${c1} 49.8%, ${c2} 50.2%, ${c2} 100%)`;
+      } else if (p.bgMode === 'pattern-polka') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `radial-gradient(${c2}55 5px, transparent 5.5px), radial-gradient(${c2}55 5px, transparent 5.5px)`;
+        stage.style.backgroundPosition = '0 0, 18px 18px';
+        stage.style.backgroundSize = '36px 36px';
+      } else if (p.bgMode === 'pattern-checker') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `repeating-conic-gradient(${c2}33 0% 25%, transparent 0% 50%)`;
+        stage.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-zigzag') {
+        stage.style.backgroundColor = c1;
+        stage.style.backgroundImage = `
+          linear-gradient(135deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(225deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(45deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(315deg, ${c2}44 25%, transparent 25%)
+        `;
+        stage.style.backgroundPosition = '14px 0, 14px 0, 0 0, 0 0';
+        stage.style.backgroundSize = '28px 28px';
       } else if (p.bgMode === 'pattern-circuit') {
         stage.style.backgroundColor = c1;
         stage.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
@@ -2237,6 +2301,12 @@
         outline: 'bio-btn-rounded bio-btn-outline',
         double: 'bio-btn-double',
         chamfer: 'bio-btn-chamfer',
+        leaf: 'bio-btn-leaf',
+        parallelogram: 'bio-btn-parallelogram',
+        ribbon: 'bio-btn-ribbon',
+        ticket: 'bio-btn-ticket',
+        dashed: 'bio-btn-dashed',
+        'hard-shadow': 'bio-btn-hard-shadow',
         rounded: 'bio-btn-rounded',
       };
       const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';
